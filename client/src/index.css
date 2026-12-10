@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-full: 9999px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  /* SafeSphere Clean Social Design System */
+  --background: #FAFAFA;
+  --foreground: #111111;
+  --card: #FFFFFF;
+  --card-foreground: #111111;
+  --popover: #FFFFFF;
+  --popover-foreground: #111111;
+  
+  /* SafeSphere Signature Purple/Indigo Accent */
+  --primary: #6366F1;
+  --primary-hover: #4F46E5;
+  --primary-foreground: #FFFFFF;
+  
+  --secondary: #F4F4F6;
+  --secondary-foreground: #111111;
+  --muted: #F3F4F6;
+  --muted-foreground: #737373;
+  --accent: #EEF2FF;
+  --accent-foreground: #4338CA;
+  
+  /* Semantic Safety Status Colors */
+  --safe: #10B981;
+  --safe-bg: #ECFDF5;
+  --attention: #F59E0B;
+  --attention-bg: #FFFBEB;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  
+  --border: #EAEAEA;
+  --input: #EAEAEA;
+  --ring: #6366F1;
+  
+  --radius: 0.85rem;
+  
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #6366F1;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F4F4F6;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #EAEAEA;
+  --sidebar-ring: #6366F1;
+}
+
+.dark {
+  --background: #0F1117;
+  --foreground: #F3F4F6;
+  --card: #181B23;
+  --card-foreground: #F3F4F6;
+  --popover: #181B23;
+  --popover-foreground: #F3F4F6;
+  --primary: #818CF8;
+  --primary-hover: #6366F1;
+  --primary-foreground: #FFFFFF;
+  --secondary: #222634;
+  --secondary-foreground: #F3F4F6;
+  --muted: #222634;
+  --muted-foreground: #9CA3AF;
+  --accent: #2E3248;
+  --accent-foreground: #C7D2FE;
+  --destructive: #F87171;
+  --destructive-foreground: #FFFFFF;
+  --border: #262B3A;
+  --input: #262B3A;
+  --ring: #818CF8;
+  --sidebar: #131620;
+  --sidebar-foreground: #F3F4F6;
+  --sidebar-primary: #818CF8;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #222634;
+  --sidebar-accent-foreground: #F3F4F6;
+  --sidebar-border: #262B3A;
+  --sidebar-ring: #818CF8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    box-sizing: border-box;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.025em;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+/* Custom Scrollbar for sleek social feeling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
+}
+
+/* Story Ring Effect */
+.story-ring-active {
+  background: linear-gradient(45deg, #F59E0B, #EC4899, #8B5CF6);
+  padding: 2.5px;
+  border-radius: 9999px;
+}
+.story-ring-viewed {
+  background: #E5E7EB;
+  padding: 2px;
+  border-radius: 9999px;
+}
+
+/* Custom delicate card elevation */
+.social-card {
+  background: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 6px 16px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.social-card:hover {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 10px 24px rgba(0, 0, 0, 0.03);
+}
+
+.gradient-brand {
+  background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+}
