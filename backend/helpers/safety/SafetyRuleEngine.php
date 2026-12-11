@@ -273,6 +273,11 @@ class SafetyRuleEngine
             ? (float)($catRule['confidenceThreshold'] ?? 0.70)
             : (float)($policy['defaultConfidenceThreshold'] ?? 0.70);
 
+        // High/critical findings escalate at a 0.65 confidence floor so severe risks are never silently dropped.
+        if (in_array($severity, ['high', 'critical'], true)) {
+            $threshold = min($threshold, 0.65);
+        }
+
         return $confidence >= $threshold;
     }
 

@@ -300,7 +300,7 @@ class SafetyAssistantService
         ?callable $httpClient,
         ?array $configOverride
     ): string {
-        $apiKey = trim((string)($configOverride['apiKey'] ?? envValue('DEEPSEEK_API_KEY', '')));
+        $apiKey = trim((string)($configOverride['apiKey'] ?? envValue('DEEPSEEK_API_KEY', '')), " \t\n\r\0\x0B\"'");
         $baseUrl = rtrim((string)($configOverride['baseUrl'] ?? envValue('DEEPSEEK_BASE_URL', 'https://api.deepseek.com')), '/');
         $model = (string)($configOverride['model'] ?? envValue('DEEPSEEK_MODEL', 'deepseek-flash'));
         $timeout = (int)($configOverride['timeout'] ?? envInt('DEEPSEEK_TIMEOUT', 30));
@@ -334,7 +334,7 @@ class SafetyAssistantService
             ],
             'response_format' => ['type' => 'json_object'],
             'temperature' => 0.3,
-            'max_tokens' => 450,
+            'max_tokens' => 2500,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $headers = [

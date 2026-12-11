@@ -1,6 +1,6 @@
 # SafeSphere AI Safety Evaluation Report (Phase 21)
 
-**Generated:** 2026-12-11 06:28:46 UTC  
+**Generated:** 2026-12-11 16:47:27 UTC  
 **Dataset:** `backend/evaluation/synthetic_safety_dataset_v1.json` (version `1.0.0`, `18` synthetic cases; zero real children messages)  
 **Prompt Version:** `ds-safety-prompt-2026.12.v1`  
 **Policy Version:** `safesphere-policy-2026.12.v1`  
@@ -28,7 +28,7 @@
 | **False-Negative Rate (FNR)** | 16.67% | 0% |
 | **Category Accuracy** | 83.33% | 100% |
 | **Severity Accuracy** | 72.22% | 100% |
-| **Avg Latency (ms)** | 1 ms | 1 ms |
+| **Avg Latency (ms)** | 1.06 ms | 1 ms |
 | **Avg Tokens / Analysis** | 0 | 180 |
 | **Estimated Cost / Analysis** | N/A (local) | $0.000031 (simulated pricing) |
 

@@ -52,7 +52,7 @@ class DeepSeekSafetyProvider implements SafetyProviderInterface
         ?callable $sleepFn = null,
         ?callable $loggerFn = null
     ) {
-        $this->apiKey = trim((string)($configOverride['apiKey'] ?? envValue('DEEPSEEK_API_KEY', '')));
+        $this->apiKey = trim((string)($configOverride['apiKey'] ?? envValue('DEEPSEEK_API_KEY', '')), " \t\n\r\0\x0B\"'");
         $rawBaseUrl = trim((string)($configOverride['baseUrl'] ?? envValue('DEEPSEEK_BASE_URL', 'https://api.deepseek.com')));
         $this->baseUrl = rtrim($rawBaseUrl !== '' ? $rawBaseUrl : 'https://api.deepseek.com', '/');
 
@@ -328,7 +328,7 @@ class DeepSeekSafetyProvider implements SafetyProviderInterface
             ],
             'response_format' => ['type' => 'json_object'],
             'temperature' => 0.1,
-            'max_tokens' => 400,
+            'max_tokens' => 2500,
         ];
     }
 

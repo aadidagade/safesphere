@@ -417,7 +417,8 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 json_encode($normalized['processingMetadata'], JSON_UNESCAPED_UNICODE),
             ]);
 
-            $safetyEventId = (new SafetyEventService())->escalateNormalizedResultIfNeeded(
+            $safetyEventService = new SafetyEventService();
+            $safetyEventId = $safetyEventService->escalateNormalizedResultIfNeeded(
                 $this->pdo,
                 $resultId,
                 (string)$job['child_id'],
@@ -426,6 +427,33 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 $policy,
                 $riskScoreResult
             );
+
+            // Also protect the receiving child when interpersonal risks (grooming, threats, bullying, coercion, exploitation) target them
+            $peerIdForTarget = (string)($request['conversationRef']['peerId'] ?? '');
+            $canonicalCatForTarget = strtoupper((string)($normalized['category'] ?? 'NONE'));
+            $senderOnlyCategories = ['NONE', 'SELF_HARM_CONCERN', 'PERSONAL_INFORMATION_SHARING'];
+            if (
+                $peerIdForTarget !== ''
+                && $peerIdForTarget !== (string)$job['child_id']
+                && !in_array($canonicalCatForTarget, $senderOnlyCategories, true)
+            ) {
+                $peerStmt = $this->pdo->prepare("SELECT `role`, `account_status` FROM `users` WHERE `id` = ? LIMIT 1");
+                $peerStmt->execute([$peerIdForTarget]);
+                $peerRow = $peerStmt->fetch(PDO::FETCH_ASSOC);
+                if ($peerRow && ($peerRow['role'] ?? '') === 'child' && ($peerRow['account_status'] ?? 'active') === 'active') {
+                    $peerRequest = $request;
+                    $peerRequest['conversationRef']['peerId'] = (string)$job['child_id'];
+                    $safetyEventService->escalateNormalizedResultIfNeeded(
+                        $this->pdo,
+                        $resultId,
+                        $peerIdForTarget,
+                        $normalized,
+                        $peerRequest,
+                        $policy,
+                        $riskScoreResult
+                    );
+                }
+            }
 
             $this->pdo->prepare("
                 UPDATE `safety_analysis_jobs`
