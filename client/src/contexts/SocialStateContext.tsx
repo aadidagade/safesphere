@@ -573,7 +573,7 @@ interface SocialStateContextType {
     text: string,
     attachment?: FileAttachment
   ) => Promise<{ ok: boolean; error?: string }>;
-  loadConversationHistory: (chatId: string, opts?: { beforeId?: string; limit?: number }) => Promise<void>;
+  loadConversationHistory: (chatId: string, opts?: { beforeId?: string; limit?: number; silent?: boolean }) => Promise<void>;
   markChatAsRead: (chatId: string) => Promise<void>;
   triggerSOS: (locationShared?: boolean, clientRequestId?: string) => Promise<boolean>;
   acknowledgeSOS: (sosId?: string) => Promise<boolean>;
@@ -915,9 +915,13 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
       const serverChats: ChatThread[] = Array.isArray(data.chats) ? data.chats : [];
       setChats(prev => {
         const prevById = new Map(prev.map(c => [c.id, c]));
+        const prevByPartnerId = new Map(prev.map(c => [c.partnerId, c]));
         const merged = serverChats.map(sc => {
-          const existing = prevById.get(sc.id);
+          const existing = prevById.get(sc.id) || prevByPartnerId.get(sc.partnerId);
           if (!existing) return sc;
+          if (existing.id !== sc.id) {
+            setActiveChatId(curr => (curr === existing.id ? sc.id : curr));
+          }
 
           // Merge any already-loaded older history messages + any still-sending drafts safely
           const serverIds = new Set(sc.messages.map(m => m.id));
@@ -962,23 +966,26 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
   }, [isAuthenticated, loggedInRole, currentUser?.id, setSectionState]);
 
   const loadConversationHistory = useCallback(
-    async (chatId: string, opts?: { beforeId?: string; limit?: number }) => {
-      if (!isAuthenticated || loggedInRole !== "child" || !chatId) return;
+    async (chatId: string, opts?: { beforeId?: string; limit?: number; silent?: boolean }) => {
+      if (isLoggingOutRef.current || !isAuthenticated || loggedInRole !== "child" || !chatId) return;
       const targetChat = chats.find(c => c.id === chatId);
       const isLoadMore = Boolean(opts?.beforeId);
+      const isSilent = Boolean(opts?.silent);
 
-      setChats(prev =>
-        prev.map(c =>
-          c.id === chatId
-            ? {
-                ...c,
-                isLoadingHistory: !isLoadMore,
-                isLoadingMore: isLoadMore,
-                historyError: null
-              }
-            : c
-        )
-      );
+      if (!isSilent) {
+        setChats(prev =>
+          prev.map(c =>
+            c.id === chatId
+              ? {
+                  ...c,
+                  isLoadingHistory: !isLoadMore,
+                  isLoadingMore: isLoadMore,
+                  historyError: null
+                }
+              : c
+          )
+        );
+      }
 
       try {
         const res = await fetchMessagesWithPhp({
@@ -988,9 +995,13 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
           limit: opts?.limit ?? 30
         });
         const fetchedMsgs: Message[] = Array.isArray(res.messages) ? res.messages : [];
+        const resolvedId = res.chatId || chatId;
+        if (resolvedId !== chatId) {
+          setActiveChatId(curr => (curr === chatId ? resolvedId : curr));
+        }
         setChats(prev =>
           prev.map(c => {
-            if (c.id !== chatId) return c;
+            if (c.id !== chatId && c.id !== resolvedId) return c;
             if (isLoadMore) {
               const existingIds = new Set(c.messages.map(m => m.id));
               const olderOnly = fetchedMsgs.filter(m => !existingIds.has(m.id));
@@ -1004,12 +1015,19 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
                 historyError: null
               };
             }
+            const fetchedIds = new Set(fetchedMsgs.map(m => m.id));
+            const preservedOlder = c.messages.filter(m => !fetchedIds.has(m.id) && m.status !== "sending");
+            const pendingSending = c.messages.filter(m => m.status === "sending");
+            const mergedMsgs =
+              preservedOlder.length > 0 || pendingSending.length > 0
+                ? [...preservedOlder, ...fetchedMsgs, ...pendingSending]
+                : fetchedMsgs;
             return {
               ...c,
-              id: res.chatId || c.id,
-              messages: fetchedMsgs,
-              hasMore: Boolean(res.hasMore),
-              nextBeforeId: res.nextBeforeId ?? null,
+              id: resolvedId,
+              messages: mergedMsgs,
+              hasMore: c.messages.length > fetchedMsgs.length ? c.hasMore : Boolean(res.hasMore),
+              nextBeforeId: c.messages.length > fetchedMsgs.length ? c.nextBeforeId : (res.nextBeforeId ?? null),
               unreadCount: res.unreadCount ?? c.unreadCount,
               isLoadingHistory: false,
               isLoadingMore: false,
@@ -1077,8 +1095,19 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
     void loadChats(false);
     const interval = setInterval(() => {
       void loadChats(true);
-    }, 3000);
-    return () => clearInterval(interval);
+    }, 2500);
+    const handleWakeup = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        void loadChats(true);
+      }
+    };
+    window.addEventListener("focus", handleWakeup);
+    document.addEventListener("visibilitychange", handleWakeup);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", handleWakeup);
+      document.removeEventListener("visibilitychange", handleWakeup);
+    };
   }, [isAuthenticated, loggedInRole, currentUser?.id, loadChats]);
 
   const [activeChatId, setActiveChatId] = useState<string>("");

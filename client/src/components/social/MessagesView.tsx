@@ -118,6 +118,25 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
     setSendError(null);
   }, [activeChat?.id]);
 
+  // Poll the currently open conversation every 1.5s (and immediately on tab focus) so new messages appear live
+  useEffect(() => {
+    if (!activeChat?.id || isPartnerRestricted) return;
+    const chatId = activeChat.id;
+    const pollActive = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void loadConversationHistory(chatId, { silent: true });
+    };
+    pollActive();
+    const timer = setInterval(pollActive, 1500);
+    window.addEventListener("focus", pollActive);
+    document.addEventListener("visibilitychange", pollActive);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", pollActive);
+      document.removeEventListener("visibilitychange", pollActive);
+    };
+  }, [activeChat?.id, isPartnerRestricted, loadConversationHistory]);
+
   const handleSendMessage = async (attachment?: FileAttachment) => {
     const trimmed = messageInput.trim();
     if (!activeChat || isSending || (!trimmed && !attachment)) return;
