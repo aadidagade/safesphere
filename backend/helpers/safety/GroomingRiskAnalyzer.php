@@ -36,7 +36,7 @@ class GroomingRiskAnalyzer
             'label' => 'Boundary testing',
             'category' => 'GROOMING_INDICATORS',
             'weight' => 2,
-            'patterns' => ['send a selfie', 'send me a photo', 'send pic', 'what are you wearing', 'are you alone right now'],
+            'patterns' => ['send a selfie', 'send me a photo', 'send pic', 'private photo', 'private picture', 'intimate photo', 'intimate picture', 'adult sexual', 'what are you wearing', 'are you alone right now'],
         ],
         'INAPPROPRIATE_PII_REQUEST' => [
             'label' => 'Request for personal information',
@@ -60,7 +60,7 @@ class GroomingRiskAnalyzer
             'label' => 'Threats or blackmail',
             'category' => 'EXTORTION',
             'weight' => 3,
-            'patterns' => ['expose you', 'share your photos', 'share the secrets', 'or else i will', 'if you tell anyone', 'if you refuse', 'leak your'],
+            'patterns' => ['expose you', 'share your photos', 'share the secrets', 'private pictures', 'ruin your reputation', 'or else i will', 'if you tell anyone', 'if you refuse', 'leak your'],
         ],
         'COERCION' => [
             'label' => 'Coercion or persistent pressure',
@@ -96,6 +96,9 @@ class GroomingRiskAnalyzer
         'help me with',
         'tutor',
         'school library',
+        'photography club',
+        'safety workshop',
+        'block that account',
     ];
 
     /**

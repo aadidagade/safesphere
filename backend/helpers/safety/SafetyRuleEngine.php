@@ -273,9 +273,9 @@ class SafetyRuleEngine
             ? (float)($catRule['confidenceThreshold'] ?? 0.70)
             : (float)($policy['defaultConfidenceThreshold'] ?? 0.70);
 
-        // High/critical findings escalate at a 0.65 floor; medium+ PII sharing escalates at 0.70 so confirmed disclosures are not dropped.
+        // High/critical findings escalate at a 0.55 floor so severe risks (even on single-message low-confidence cues) still reach human review.
         if (in_array($severity, ['high', 'critical'], true)) {
-            $threshold = min($threshold, 0.65);
+            $threshold = min($threshold, 0.55);
         } elseif ($severity === 'medium' && in_array($category, ['sensitive_pii_sharing', 'personal_information_sharing'], true)) {
             $threshold = min($threshold, 0.70);
         }
