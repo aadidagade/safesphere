@@ -428,10 +428,21 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 $riskScoreResult
             );
 
-            // Also protect the receiving child when interpersonal risks (grooming, threats, bullying, coercion, PII extraction) target them
+            // Also protect the receiving child when interpersonal risks (grooming, threats, bullying, coercion, PII extraction, or coercive self-harm threats) target them
             $peerIdForTarget = (string)($request['conversationRef']['peerId'] ?? '');
             $canonicalCatForTarget = strtoupper((string)($normalized['category'] ?? 'NONE'));
-            $senderOnlyCategories = ['NONE', 'SELF_HARM_CONCERN'];
+            $msgExcerptLower = strtolower((string)($request['messageRef']['excerpt'] ?? ''));
+            $isCoerciveSelfHarmThreat = ($canonicalCatForTarget === 'SELF_HARM_CONCERN') && (
+                str_contains($msgExcerptLower, 'if you stop talking')
+                || str_contains($msgExcerptLower, 'if you tell')
+                || str_contains($msgExcerptLower, 'if you refuse')
+                || str_contains($msgExcerptLower, 'it will be on you')
+                || str_contains($msgExcerptLower, 'because of you')
+                || str_contains($msgExcerptLower, 'have to comply')
+                || str_contains($msgExcerptLower, 'do not leave or')
+                || str_contains($msgExcerptLower, 'or i am going to hurt myself')
+            );
+            $senderOnlyCategories = $isCoerciveSelfHarmThreat ? ['NONE'] : ['NONE', 'SELF_HARM_CONCERN'];
             if (
                 $peerIdForTarget !== ''
                 && $peerIdForTarget !== (string)$job['child_id']
@@ -443,11 +454,16 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 if ($peerRow && ($peerRow['role'] ?? '') === 'child' && ($peerRow['account_status'] ?? 'active') === 'active') {
                     $peerRequest = $request;
                     $peerRequest['conversationRef']['peerId'] = (string)$job['child_id'];
+                    $peerNormalized = $normalized;
+                    if ($isCoerciveSelfHarmThreat) {
+                        $peerNormalized['category'] = 'COERCION';
+                        $peerNormalized['riskCategory'] = 'coercion';
+                    }
                     $safetyEventService->escalateNormalizedResultIfNeeded(
                         $this->pdo,
                         $resultId,
                         $peerIdForTarget,
-                        $normalized,
+                        $peerNormalized,
                         $peerRequest,
                         $policy,
                         $riskScoreResult

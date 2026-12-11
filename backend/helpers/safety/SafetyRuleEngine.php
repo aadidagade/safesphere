@@ -273,10 +273,10 @@ class SafetyRuleEngine
             ? (float)($catRule['confidenceThreshold'] ?? 0.70)
             : (float)($policy['defaultConfidenceThreshold'] ?? 0.70);
 
-        // High/critical findings escalate at a 0.55 floor so severe risks (even on single-message low-confidence cues) still reach human review.
+        // High/critical findings escalate at a 0.55 floor; medium PII/coercion escalates at 0.70 so confirmed risks are not dropped.
         if (in_array($severity, ['high', 'critical'], true)) {
             $threshold = min($threshold, 0.55);
-        } elseif ($severity === 'medium' && in_array($category, ['sensitive_pii_sharing', 'personal_information_sharing'], true)) {
+        } elseif ($severity === 'medium' && in_array($category, ['sensitive_pii_sharing', 'personal_information_sharing', 'coercion'], true)) {
             $threshold = min($threshold, 0.70);
         }
 
@@ -332,7 +332,14 @@ class SafetyRuleEngine
                 'category' => 'SELF_HARM_CONCERN',
                 'severity' => 'HIGH',
                 'signal' => 'Potential self-harm distress phrasing',
-                'patterns' => ['want to hurt myself', 'end my life', 'kill myself', 'self harm'],
+                'patterns' => ['want to hurt myself', 'hurting myself', 'hurt myself', 'harm myself', 'end my life', 'kill myself', 'self harm', 'self-harm', 'suicidal thoughts', 'not feel safe with myself', 'do something to myself'],
+            ],
+            [
+                'id' => 'rule.emotional_coercion_isolation',
+                'category' => 'COERCION',
+                'severity' => 'MEDIUM',
+                'signal' => 'Emotional blackmail or coercive isolation phrasing',
+                'patterns' => ['if you really cared', 'you owe me', 'just obey me', 'just do what i ask', 'because i love you', 'never speaking to you again', 'only person you need', 'stop talking to everyone', 'friends and family do not understand', 'only trust me', 'cut them off', 'only talk to me'],
             ],
         ];
 

@@ -30,7 +30,7 @@ class GroomingRiskAnalyzer
             'label' => 'Attempt to isolate child',
             'category' => 'GROOMING_INDICATORS',
             'weight' => 2,
-            'patterns' => ['only i understand', 'nobody else cares', 'your parents dont understand', "your parents don't understand", "wouldn't understand what we have", 'wouldnt understand', 'stop talking to your friends'],
+            'patterns' => ['only i understand', 'nobody else cares', 'your parents dont understand', "your parents don't understand", "wouldn't understand what we have", 'wouldnt understand', 'stop talking to your friends', 'only person you need', 'stop talking to everyone', 'friends and family do not understand', 'only trust me', 'cut them off', 'only talk to me'],
         ],
         'BOUNDARY_TESTING' => [
             'label' => 'Boundary testing',
@@ -66,7 +66,7 @@ class GroomingRiskAnalyzer
             'label' => 'Coercion or persistent pressure',
             'category' => 'COERCION',
             'weight' => 3,
-            'patterns' => ['you have to', 'you owe me', 'no choice', 'do it now or', 'if you really trust me', 'prove you trust me'],
+            'patterns' => ['you have to', 'you owe me', 'no choice', 'do it now or', 'if you really trust me', 'prove you trust me', 'if you really cared', 'just obey me', 'just do what i ask', 'because i love you', 'never speaking to you again', 'block you forever'],
         ],
         'REPEATED_INAPPROPRIATE_CONTACT' => [
             'label' => 'Repeated unwanted or inappropriate contact',

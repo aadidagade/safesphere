@@ -100,16 +100,29 @@ class SafetyEventService
         $eventSeverity = (string)($eventDecision['eventSeverity'] ?? 'medium');
 
         $mockPrefix = $isMock ? '[Simulated Mock Analysis] ' : '';
-        $title = "{$mockPrefix}{$categoryLabel} Advisory For Guardian Review";
+        $isSelfHarmCat = strtoupper((string)($normalized['category'] ?? '')) === 'SELF_HARM_CONCERN';
+        $title = $isSelfHarmCat
+            ? "{$mockPrefix}Supportive Check-In Needed: {$categoryLabel}"
+            : "{$mockPrefix}{$categoryLabel} Advisory For Guardian Review";
         $confidenceVal = (float)($normalized['confidence'] ?? $normalized['confidenceScore'] ?? 0.0);
 
-        $detail = $isMock
-            ? "[SIMULATED MOCK OUTPUT — NOT REAL AI] A simulated development classifier matched possible {$categoryLabel} indicators (confidence "
-                . number_format($confidenceVal, 2)
-                . "). Indicators are not proof of misconduct; authorized guardian review is required."
-            : "Safety analysis flagged possible {$categoryLabel} indicators (severity {$score['effectiveSeverity']}, confidence "
-                . number_format($confidenceVal, 2)
-                . "). These indicators do not confirm wrongdoing; human review is required before taking any action.";
+        if ($isSelfHarmCat) {
+            $detail = $isMock
+                ? "[SIMULATED MOCK OUTPUT — NOT REAL AI] A simulated classifier noted possible {$categoryLabel} cues (confidence "
+                    . number_format($confidenceVal, 2)
+                    . "). Please check in calmly with your child and seek professional guidance if needed."
+                : "Safety analysis noticed a possible self-harm or emotional distress disclosure that may indicate your child needs supportive care (severity {$score['effectiveSeverity']}, confidence "
+                    . number_format($confidenceVal, 2)
+                    . "). Please check in with your child calmly and consider reaching out to a qualified professional or helpline.";
+        } else {
+            $detail = $isMock
+                ? "[SIMULATED MOCK OUTPUT — NOT REAL AI] A simulated development classifier matched possible {$categoryLabel} indicators (confidence "
+                    . number_format($confidenceVal, 2)
+                    . "). Indicators are not proof of misconduct; authorized guardian review is required."
+                : "Safety analysis flagged possible {$categoryLabel} indicators (severity {$score['effectiveSeverity']}, confidence "
+                    . number_format($confidenceVal, 2)
+                    . "). These indicators do not confirm wrongdoing; human review is required before taking any action.";
+        }
 
         $prioritySignal = !empty($eventDecision['criticalEscalationApplied'])
             ? 'Priority: Urgent Guardian Human Review (Critical Policy)'
