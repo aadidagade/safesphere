@@ -40,6 +40,21 @@ import { useSocialState } from "@/contexts/SocialStateContext";
 import { ReportUserModal } from "./ReportUserModal";
 import { fetchClassmatesWithPhp } from "@/services/api";
 
+// Ensure Tailwind v4 generates CSS for all DB-stored avatar_color classes
+const AVATAR_COLOR_SAFELIST = [
+  "bg-indigo-600",
+  "bg-blue-600",
+  "bg-purple-600",
+  "bg-teal-600",
+  "bg-emerald-600",
+  "bg-violet-600",
+  "bg-fuchsia-600",
+  "bg-rose-600",
+  "bg-amber-600",
+  "bg-cyan-600",
+];
+void AVATAR_COLOR_SAFELIST;
+
 interface FriendsViewProps {
   onOpenChat: (chatId: string) => void;
 }
@@ -208,31 +223,31 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border overflow-x-auto">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-0 sm:border-b sm:border-border">
         <button
           onClick={() => setActiveTab("friends")}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "friends"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Users className="w-4 h-4" />
-          <span>All Friends ({friends.length})</span>
+          <Users className="w-4 h-4 shrink-0" />
+          <span>Friends ({friends.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab("requests")}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "requests"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <UserPlus className="w-4 h-4" />
-          <span>Friend Requests</span>
+          <UserPlus className="w-4 h-4 shrink-0" />
+          <span>Requests</span>
           {totalOpenRequestBadge > 0 && (
-            <span className="w-5 h-5 rounded-full bg-primary text-white text-[11px] flex items-center justify-center font-bold">
+            <span className="w-5 h-5 rounded-full bg-primary text-white text-[10px] flex items-center justify-center font-bold">
               {totalOpenRequestBadge}
             </span>
           )}
@@ -240,25 +255,25 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
 
         <button
           onClick={() => setActiveTab("discover")}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "discover"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Compass className="w-4 h-4" />
-          <span>Discover Friends</span>
+          <Compass className="w-4 h-4 shrink-0" />
+          <span>Discover</span>
         </button>
 
         <button
           onClick={() => setActiveTab("safety")}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "safety"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Ban className="w-4 h-4" />
+          <Ban className="w-4 h-4 shrink-0" />
           <span>Blocked & Reports ({blockedUsers.length + reports.length})</span>
         </button>
       </div>
@@ -395,10 +410,10 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
             <>
               {/* A. Incoming Requests (Child decides first) */}
               <section className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
                   <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
-                    <UserPlus className="w-4 h-4 text-primary" />
-                    Incoming Requests ({friendRequests.length})
+                    <UserPlus className="w-4 h-4 text-primary shrink-0" />
+                    <span>Incoming Requests ({friendRequests.length})</span>
                   </h2>
                   <span className="text-[11px] text-muted-foreground">Choose whether to accept or decline</span>
                 </div>
@@ -513,10 +528,10 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
               {/* B. Awaiting Guardian Approval */}
               {awaitingGuardianRequests.length > 0 && (
                 <section className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
                     <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
-                      <ShieldAlert className="w-4 h-4 text-amber-500" />
-                      Awaiting Guardian Approval ({awaitingGuardianRequests.length})
+                      <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0" />
+                      <span>Awaiting Guardian Approval ({awaitingGuardianRequests.length})</span>
                     </h2>
                     <span className="text-[11px] text-amber-700 font-semibold">You accepted · Waiting for guardian</span>
                   </div>
@@ -564,10 +579,10 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
 
               {/* C. Outgoing Requests */}
               <section className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
                   <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
-                    <Send className="w-4 h-4 text-primary" />
-                    Outgoing Requests ({outgoingRequests.length})
+                    <Send className="w-4 h-4 text-primary shrink-0" />
+                    <span>Outgoing Requests ({outgoingRequests.length})</span>
                   </h2>
                   <span className="text-[11px] text-muted-foreground">Requests you sent</span>
                 </div>
@@ -585,11 +600,11 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
                           key={req.id}
                           className="bg-white border border-border rounded-2xl p-4 shadow-2xs space-y-3"
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                               <Avatar className="w-11 h-11 border border-border shrink-0">
-                                <AvatarFallback className={`${req.avatarColor} text-white font-bold text-xs`}>
-                                  {req.initials}
+                                <AvatarFallback className={`bg-indigo-600 ${req.avatarColor || ""} text-white font-bold text-xs`}>
+                                  {req.initials || "SS"}
                                 </AvatarFallback>
                               </Avatar>
                               <div className="min-w-0">
@@ -706,12 +721,12 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
                 return (
                   <div
                     key={cm.id}
-                    className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex items-center justify-between gap-3 hover:border-primary/30 transition-all"
+                    className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 hover:border-primary/30 transition-all"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-[160px] flex-1">
                       <Avatar className="w-12 h-12 border border-border shrink-0">
-                        <AvatarFallback className={`${cm.avatarColor} text-white font-bold text-sm`}>
-                          {cm.initials}
+                        <AvatarFallback className={`bg-indigo-600 ${cm.avatarColor || ""} text-white font-bold text-sm`}>
+                          {cm.initials || "SS"}
                         </AvatarFallback>
                       </Avatar>
 
@@ -798,10 +813,10 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
       {activeTab === "safety" && (
         <div className="space-y-6">
           <section className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
-                <Ban className="w-4 h-4 text-rose-600" />
-                Blocked Accounts ({blockedUsers.length})
+                <Ban className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Blocked Accounts ({blockedUsers.length})</span>
               </h2>
               <span className="text-[11px] text-muted-foreground">
                 Blocked peers cannot message, friend-request, or view your profile
@@ -849,10 +864,10 @@ export function FriendsView({ onOpenChat }: FriendsViewProps) {
           </section>
 
           <section className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
-                <Flag className="w-4 h-4 text-amber-600" />
-                My Submitted Safety Reports ({reports.length})
+                <Flag className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>My Submitted Safety Reports ({reports.length})</span>
               </h2>
               <span className="text-[11px] text-muted-foreground">
                 Track guardian review progress

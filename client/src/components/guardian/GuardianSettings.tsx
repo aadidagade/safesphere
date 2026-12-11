@@ -11,6 +11,13 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import { AsyncStatusBanner } from "@/components/ui/AsyncStatusBanner";
 import { useSocialState } from "@/contexts/SocialStateContext";
 import { RegisterChildModal } from "./RegisterChildModal";
@@ -105,7 +112,7 @@ export function GuardianSettings() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Notification Alert Rules */}
         <div className="bg-white border border-border rounded-2xl p-5 shadow-2xs space-y-4">
           <div className="flex items-center gap-2">
@@ -114,8 +121,8 @@ export function GuardianSettings() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-foreground">Immediate SMS Dispatch</div>
                 <div className="text-[11px] text-muted-foreground">
                   Send urgent SMS (simulated adapter in dev) for High-Severity signals & SOS
@@ -125,7 +132,7 @@ export function GuardianSettings() {
                 type="button"
                 aria-label="Toggle Immediate SMS Dispatch"
                 onClick={() => setSmsAlerts(!smsAlerts)}
-                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors ${
                   smsAlerts ? "bg-primary" : "bg-muted"
                 }`}
               >
@@ -137,8 +144,8 @@ export function GuardianSettings() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-foreground">Attention Signal Push Alerts</div>
                 <div className="text-[11px] text-muted-foreground">
                   Notify app for Medium-Severity events requiring review
@@ -148,7 +155,7 @@ export function GuardianSettings() {
                 type="button"
                 aria-label="Toggle Push Alerts"
                 onClick={() => setHighPriorityPush(!highPriorityPush)}
-                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors ${
                   highPriorityPush ? "bg-primary" : "bg-muted"
                 }`}
               >
@@ -160,8 +167,8 @@ export function GuardianSettings() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-foreground">Weekly Activity Digest</div>
                 <div className="text-[11px] text-muted-foreground">
                   Include aggregated non-private weekly summaries in guardian view
@@ -171,7 +178,7 @@ export function GuardianSettings() {
                 type="button"
                 aria-label="Toggle Weekly Digest"
                 onClick={() => setWeeklyDigest(!weeklyDigest)}
-                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors ${
                   weeklyDigest ? "bg-primary" : "bg-muted"
                 }`}
               >
@@ -193,8 +200,8 @@ export function GuardianSettings() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-foreground">Default Policy for New Children</div>
                 <div className="text-[11px] text-muted-foreground">
                   Require guardian consent after a child accepts a friend request
@@ -204,7 +211,7 @@ export function GuardianSettings() {
                 type="button"
                 aria-label="Toggle Default Child Approval Policy"
                 onClick={() => setRequireNewChildApproval(!requireNewChildApproval)}
-                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
+                className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors ${
                   requireNewChildApproval ? "bg-primary" : "bg-muted"
                 }`}
               >
@@ -216,41 +223,45 @@ export function GuardianSettings() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border gap-3">
-              <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-primary shrink-0" />
-                <div>
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between p-3 rounded-xl border border-border gap-3">
+              <div className="flex items-start xl:items-center gap-2 min-w-0 flex-1">
+                <Globe className="w-4 h-4 text-primary shrink-0 mt-0.5 xl:mt-0" />
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-foreground">Dashboard Timezone</div>
                   <div className="text-[11px] text-muted-foreground">
                     Aligns daily screen-time & activity windows
                   </div>
                 </div>
               </div>
-              <select
-                value={timezone}
-                onChange={e => setTimezone(e.target.value)}
-                aria-label="Dashboard Timezone"
-                className="h-8 rounded-lg border border-border bg-white px-2 text-xs font-medium text-foreground"
-              >
-                {!TIMEZONE_OPTIONS.includes(timezone) && (
-                  <option value={timezone}>{timezone}</option>
-                )}
-                {TIMEZONE_OPTIONS.map(tz => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
+              <Select value={timezone} onValueChange={setTimezone}>
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Dashboard Timezone"
+                  className="rounded-lg bg-white text-xs font-medium text-foreground shrink-0 w-full xl:w-[175px]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!TIMEZONE_OPTIONS.includes(timezone) && (
+                    <SelectItem value={timezone}>{timezone}</SelectItem>
+                  )}
+                  {TIMEZONE_OPTIONS.map(tz => (
+                    <SelectItem key={tz} value={tz}>
+                      {tz}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl border border-border">
-              <div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-foreground">Linked Guardian Account</div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-[11px] text-muted-foreground truncate">
                   Authenticated Session · {guardianAccount.name || "Authorized"}
                 </div>
               </div>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Verified
               </span>
@@ -284,7 +295,7 @@ export function GuardianSettings() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {registeredChildren.map(child => {
             const requiresApproval = child.requireGuardianFriendApproval ?? true;
             return (

@@ -294,6 +294,15 @@ export interface SafetyEvent {
   reportStatus?: string | null;
   reviewDecision?: string | null;
   resolutionNotes?: string | null;
+  riskBand?: string | null;
+  confidenceScore?: number;
+  evidenceReferences?: string[];
+  reviewWorkflowStatus?: string | null;
+  incidentCount?: number;
+  modelVersion?: string | null;
+  analysisVersion?: string | null;
+  reviewNotes?: string | null;
+  resolution?: string | null;
 }
 
 export interface BlockedUserEntry {
@@ -891,9 +900,10 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
 
   const [chats, setChats] = useState<ChatThread[]>([]);
   const markingReadRef = useRef<Record<string, boolean>>({});
+  const isLoggingOutRef = useRef<boolean>(false);
 
   const loadChats = useCallback(async (backgroundPoll = false) => {
-    if (!isAuthenticated || loggedInRole !== "child" || !currentUser?.id) return;
+    if (isLoggingOutRef.current || !isAuthenticated || loggedInRole !== "child" || !currentUser?.id) return;
     if (backgroundPoll && typeof document !== "undefined" && document.visibilityState === "hidden") {
       return;
     }
@@ -1383,7 +1393,7 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
         ? "messaging"
         : activeTab === "files"
         ? "files"
-        : activeTab === "feed" || activeTab === "profile"
+        : activeTab === "home" || activeTab === "feed" || activeTab === "profile"
         ? "social_feed"
         : "study";
 
@@ -1408,7 +1418,12 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
       .catch(() => {});
 
     const hbTimer = setInterval(() => {
-      if (ended || typeof document === "undefined" || document.visibilityState !== "visible") {
+      if (
+        ended ||
+        isLoggingOutRef.current ||
+        typeof document === "undefined" ||
+        document.visibilityState !== "visible"
+      ) {
         return;
       }
       if (sessionId) {
@@ -3149,8 +3164,11 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
       avatarColor: targetStory.avatarColor,
       school: targetStory.school
     });
-    sendMessage(chatId, replyText);
-    toast.success(`Reply sent to ${targetStory.userName}!`);
+    void sendMessage(chatId, replyText).then(res => {
+      if (res.ok) {
+        toast.success(`Reply sent to ${targetStory.userName}!`);
+      }
+    });
   };
 
   // Guardian actions
@@ -3339,6 +3357,7 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
   };
 
   const logout = async () => {
+    isLoggingOutRef.current = true;
     try {
       await activeScreenTimeEndRef.current?.();
       await logoutWithPhp();
@@ -3347,6 +3366,10 @@ export function SocialStateProvider({ children }: { children: React.ReactNode })
     } finally {
       clearClientSessionState();
       setSessionNotice(null);
+      isLoggingOutRef.current = false;
+      if (typeof window !== "undefined" && window.location.pathname !== "/") {
+        window.history.replaceState(null, "", "/");
+      }
     }
   };
 

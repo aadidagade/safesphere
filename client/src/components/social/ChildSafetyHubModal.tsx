@@ -10,7 +10,8 @@ import {
   HeartHandshake,
   CheckCircle2,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  X
 } from "lucide-react";
 import {
   Dialog,
@@ -22,15 +23,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSocialState } from "@/contexts/SocialStateContext";
 import { toast } from "sonner";
+import { SafetyAssistantModal } from "./SafetyAssistantModal";
 
 interface ChildSafetyHubModalProps {
   isOpen: boolean;
   onClose: () => void;
-  partnerName: string;
-  partnerId: string;
+  partnerName?: string;
+  partnerId?: string;
   onTriggerSos: () => void;
-  onOpenReport: () => void;
-  onBlockUser: () => void;
+  onOpenReport?: () => void;
+  onBlockUser?: () => void;
 }
 
 export function ChildSafetyHubModal({
@@ -42,33 +44,54 @@ export function ChildSafetyHubModal({
   onOpenReport,
   onBlockUser
 }: ChildSafetyHubModalProps) {
-  const { emergencyContacts, currentUser } = useSocialState();
+  const { emergencyContacts } = useSocialState();
   const [activeTab, setActiveTab] = useState<"actions" | "helplines" | "tips">("actions");
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const primaryContact = emergencyContacts.find(c => c.isPrimary) || emergencyContacts[0];
+  const hasPartnerContext = Boolean(partnerId && partnerName);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg p-0 rounded-3xl bg-white border-border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <DialogContent
+        showCloseButton={false}
+        className="sm:max-w-lg p-0 rounded-3xl bg-white border-border shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col gap-0"
+      >
         {/* Header Banner */}
-        <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-primary p-6 text-white shrink-0">
-          <div className="flex items-center justify-between">
+        <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-primary p-5 sm:p-6 text-white shrink-0 relative">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close safety hub"
+            className="absolute top-4 right-4 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center justify-between pr-8">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner">
-                <ShieldAlert className="w-6 h-6 text-amber-300" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner shrink-0">
+                <ShieldAlert className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300" />
               </div>
               <div>
                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-amber-300 flex items-center gap-1">
                   <Sparkles className="w-3 h-3 inline" /> SafeSphere Student Shield
                 </span>
-                <DialogTitle className="text-xl font-black text-white tracking-tight">
+                <DialogTitle className="text-lg sm:text-xl font-black text-white tracking-tight">
                   Safety & Support Hub
                 </DialogTitle>
               </div>
             </div>
           </div>
           <DialogDescription className="text-indigo-100 text-xs mt-2 leading-relaxed">
-            Everything you need to stay safe, get help, or handle uncomfortable situations in your chat with <strong>{partnerName}</strong>.
+            {hasPartnerContext ? (
+              <>
+                Everything you need to stay safe, get help, or handle uncomfortable situations in your chat with{" "}
+                <strong>{partnerName}</strong>.
+              </>
+            ) : (
+              "Quick emergency SOS, trusted guardian helplines, and safety tools whenever you need help."
+            )}
           </DialogDescription>
 
           {/* Quick Hub Navigation Pills */}
@@ -132,7 +155,16 @@ export function ChildSafetyHubModal({
                   </div>
                 </div>
 
-                <div className="mt-3.5 pt-3 border-t border-rose-200/60 flex items-center justify-end">
+                <div className="mt-3.5 pt-3 border-t border-rose-200/60 flex flex-wrap items-center justify-between gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAssistantOpen(true)}
+                    className="h-9 px-3 rounded-xl border-indigo-200 bg-white hover:bg-indigo-50 text-primary text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Ask Safety Assistant</span>
+                  </Button>
                   <Button
                     onClick={() => {
                       onClose();
@@ -147,70 +179,74 @@ export function ChildSafetyHubModal({
               </div>
 
               {/* Report User Feature */}
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 hover:border-amber-300 transition-colors">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <Flag className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-amber-950">
-                        Report {partnerName}
+              {hasPartnerContext && onOpenReport && (
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 hover:border-amber-300 transition-colors">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Flag className="w-4 h-4" />
                       </div>
-                      <p className="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
-                        Report bullying, inappropriate messages, harassment, or uncomfortable questions. Confidential review by school safety team.
-                      </p>
+                      <div>
+                        <div className="text-sm font-bold text-amber-950">
+                          Report {partnerName}
+                        </div>
+                        <p className="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+                          Report bullying, inappropriate messages, harassment, or uncomfortable questions. Confidential review by your safety circle.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-3 pt-2.5 border-t border-amber-200/60 flex items-center justify-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      onClose();
-                      onOpenReport();
-                    }}
-                    className="h-8 px-3 rounded-lg border-amber-300 bg-white hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5"
-                  >
-                    <Flag className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Submit Report</span>
-                  </Button>
+                  <div className="mt-3 pt-2.5 border-t border-amber-200/60 flex items-center justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        onClose();
+                        onOpenReport();
+                      }}
+                      className="h-8 px-3 rounded-lg border-amber-300 bg-white hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Flag className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Submit Report</span>
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Block User Feature */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition-colors">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <Ban className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">
-                        Block & Pause Contact
+              {hasPartnerContext && onBlockUser && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition-colors">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Ban className="w-4 h-4" />
                       </div>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                        Immediately stops {partnerName} from messaging you or seeing your online status. You can unblock anytime.
-                      </p>
+                      <div>
+                        <div className="text-sm font-bold text-slate-900">
+                          Block & Pause Contact
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                          Immediately stops {partnerName} from messaging you or seeing your online status. You can unblock anytime.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      onClose();
-                      onBlockUser();
-                    }}
-                    className="h-8 px-3 rounded-lg border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5"
-                  >
-                    <Ban className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Block {partnerName}</span>
-                  </Button>
+                  <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        onClose();
+                        onBlockUser();
+                      }}
+                      className="h-8 px-3 rounded-lg border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Ban className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Block {partnerName}</span>
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -354,6 +390,25 @@ export function ChildSafetyHubModal({
           </Button>
         </div>
       </DialogContent>
+
+      <SafetyAssistantModal
+        isOpen={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        onOpenSos={() => {
+          setAssistantOpen(false);
+          onClose();
+          onTriggerSos();
+        }}
+        onOpenReport={
+          onOpenReport
+            ? () => {
+                setAssistantOpen(false);
+                onClose();
+                onOpenReport();
+              }
+            : undefined
+        }
+      />
     </Dialog>
   );
 }

@@ -742,6 +742,75 @@ export interface SafetyAnalysisStatusDto {
   queueSummary?: Record<string, number>;
 }
 
+export interface SafetyEventSummaryResponseDto {
+  eventId: string;
+  aiGenerated: boolean;
+  mode: "disabled" | "mock" | "provider";
+  summary: string;
+  confirmedFacts: string[];
+  possibleConcerns: string[];
+  referencedEventId: string;
+  groundedEvidenceRefs: string[];
+  aiDisclosure: string;
+}
+
+export async function summarizeSafetyEventWithPhp(
+  eventId: string
+): Promise<SafetyEventSummaryResponseDto> {
+  return await apiRequest("summarize_safety_event.php", {
+    method: "POST",
+    body: JSON.stringify({ eventId })
+  });
+}
+
+export interface SafetyAssistantStateDto {
+  assistantEnabled: boolean;
+  statusLabel: string;
+  disclaimer: string;
+  retentionPolicy: string;
+  sessionId: string | null;
+  messages: Array<{
+    id: string;
+    role: "child" | "assistant";
+    content: string;
+    riskFlag?: string | null;
+    createdAt?: string;
+  }>;
+  suggestedQuestions: string[];
+  resources: Array<{ id: string; label: string; action: string }>;
+}
+
+export interface SafetyAssistantReplyDto {
+  assistantEnabled: boolean;
+  aiGenerated: boolean;
+  riskFlag?: string | null;
+  highRisk: boolean;
+  reply: string;
+  recommendedShortcuts: string[];
+  emergencyServicesContacted: boolean;
+  disclaimer: string;
+}
+
+export async function fetchSafetyAssistantWithPhp(): Promise<SafetyAssistantStateDto> {
+  return await apiRequest("safety_assistant.php", { method: "GET" });
+}
+
+export async function sendSafetyAssistantMessageWithPhp(
+  message: string
+): Promise<SafetyAssistantReplyDto> {
+  return await apiRequest("safety_assistant.php", {
+    method: "POST",
+    body: JSON.stringify({ action: "ask", message })
+  });
+}
+
+export async function resetSafetyAssistantWithPhp(): Promise<SafetyAssistantStateDto> {
+  return await apiRequest("safety_assistant.php", {
+    method: "POST",
+    body: JSON.stringify({ action: "reset" })
+  });
+}
+
 export async function fetchSafetyAnalysisStatusWithPhp(): Promise<SafetyAnalysisStatusDto> {
   return await apiRequest("get_safety_analysis_status.php", { method: "GET" });
 }
@@ -768,8 +837,8 @@ export async function createSafetyEventWithPhp(data: {
 export async function updateSafetyEventWithPhp(
   id: string,
   status: "open" | "reviewed" | "resolved",
-  options?: { reviewDecision?: string; resolutionNotes?: string }
-): Promise<{ eventId: string; status: string; reportStatus?: string | null }> {
+  options?: { reviewDecision?: string; resolutionNotes?: string; reviewWorkflowStatus?: string; resolution?: string }
+): Promise<{ eventId: string; status: string; reviewWorkflowStatus?: string; reportStatus?: string | null }> {
   return await apiRequest("update_safety_event.php", {
     method: "POST",
     body: JSON.stringify({ id, status, ...(options || {}) })
@@ -973,6 +1042,14 @@ export interface GuardianOverviewResponseDto {
     message: string;
     targetTab: string;
   }>;
+  safetySummary?: {
+    overallSafetyStatus: "ALL_CLEAR" | "REVIEW_RECOMMENDED" | "ATTENTION_NEEDED";
+    eventsRequiringReviewCount: number;
+    resolvedEventsCount: number;
+    connectionSafetyAlertsCount: number;
+    riskCategories: Array<{ category: string; count: number; openCount: number }>;
+    trendSummary: { current7d: number; previous7d: number; direction: "up" | "down" | "stable" };
+  };
 }
 
 export async function fetchScreenTimeWithPhp(

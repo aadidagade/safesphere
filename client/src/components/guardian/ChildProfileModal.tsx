@@ -128,13 +128,25 @@ export function ChildProfileModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg p-0 rounded-3xl overflow-hidden bg-white border border-border shadow-2xl">
+      <DialogContent
+        showCloseButton={false}
+        className="sm:max-w-lg p-0 rounded-3xl overflow-hidden bg-white border border-border shadow-2xl max-h-[calc(100dvh-2rem)] flex flex-col gap-0"
+      >
         {/* Banner with gradient accent */}
-        <div className="h-28 bg-gradient-to-r from-primary/90 via-indigo-600 to-violet-600 relative p-4 flex items-end">
-          <div className="absolute top-3 right-3 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold flex items-center gap-1 border border-white/30">
+        <div className="h-28 bg-gradient-to-r from-primary/90 via-indigo-600 to-violet-600 relative p-4 flex items-end shrink-0">
+          <div className="absolute top-3 left-4 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold flex items-center gap-1 border border-white/30">
             <ShieldCheck className="w-3.5 h-3.5 text-white" />
             <span>Guardian Safety Inspection</span>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close profile dialog"
+            className="absolute top-3 right-3 p-1.5 rounded-full bg-black/20 hover:bg-black/35 text-white transition-colors"
+          >
+            <XCircle className="w-4 h-4" />
+          </button>
 
           <div className="absolute -bottom-8 left-6">
             <Avatar className="w-20 h-20 border-4 border-white shadow-md">
@@ -146,7 +158,7 @@ export function ChildProfileModal({
         </div>
 
         {/* Content Body */}
-        <div className="pt-10 px-6 pb-6 space-y-5">
+        <div className="pt-10 px-5 sm:px-6 pb-6 space-y-5 flex-1 min-h-0 overflow-y-auto">
           {/* Header Info */}
           <div className="flex items-start justify-between">
             <div>

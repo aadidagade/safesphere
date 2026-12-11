@@ -53,3 +53,9 @@ SafeSphere includes a modular, decoupled, **disabled-by-default** architecture d
    - Escalates normalized findings to `safety_events` (`type = 'analysis_alert'`, `status = 'open'`) **only** when severity & confidence thresholds pass `SafetyRuleEngine`.
    - Enforces atomic deduplication (`dedupe_key` unique index) and notifies the linked guardian (`guardian_alert`) for **authorized human review**.
    - **No Automated Punishment**: Model results never automatically block, restrict, or suspend a child.
+
+8. **`GroomingRiskAnalyzer` (Phase 15 — Specialized Grooming & Exploitation Indicators)**
+   - Extensible indicator analyzer covering `SECRECY_MANIPULATION`, `ISOLATION_ATTEMPT`, `BOUNDARY_TESTING`, `INAPPROPRIATE_PII_REQUEST`, `PRIVATE_CHANNEL_PRESSURE`, `MANIPULATIVE_GIFT_REWARD`, `THREATS_OR_BLACKMAIL`, `COERCION`, `REPEATED_INAPPROPRIATE_CONTACT`, and `UNSAFE_MEETING_ATTEMPT`.
+   - **Important Disclaimer:** The module identifies **possible safety indicators**, **not confirmed offenders or diagnoses**. A single isolated indicator never establishes grooming.
+   - **False-Positive Controls:** Distinguishes ordinary friendships, surprise-party secrets, homework discussions, and legitimate help requests from manipulative secrecy or coercion.
+   - **Tiered Response Safeguards:** `MEDIUM` creates a reviewable safety event; `HIGH` prioritizes guardian notification; `CRITICAL` follows `SAFETY_ANALYSIS_CRITICAL_ESCALATION_POLICY` (`guardian_urgent_review`) with mandatory human safeguards and **never** automatically contacts law enforcement or third parties.

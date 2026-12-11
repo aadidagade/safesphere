@@ -23,11 +23,13 @@ function isBearerAuthAllowed(): bool {
 }
 
 function isCookieSecure(): bool {
-    if (envBool('SESSION_COOKIE_SECURE', false)) {
+    if (envBool('SESSION_COOKIE_SECURE', false) || envValue('APP_ENV', 'development') === 'production') {
         return true;
     }
     $https = $_SERVER['HTTPS'] ?? '';
-    return ($https !== '' && strtolower((string)$https) !== 'off') || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
+    return ($https !== '' && strtolower((string)$https) !== 'off')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
+        || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
 }
 
 function getCookieSameSite(): string {

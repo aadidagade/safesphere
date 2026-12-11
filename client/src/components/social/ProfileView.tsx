@@ -37,6 +37,7 @@ export function ProfileView({ onOpenChatWithUser }: ProfileViewProps) {
     friends,
     files,
     deletePost,
+    downloadFile,
     updateChildProfile,
     sectionStatus,
     retrySection
@@ -104,19 +105,19 @@ export function ProfileView({ onOpenChatWithUser }: ProfileViewProps) {
           </div>
 
           {/* Profile Bio & Stats */}
-          <div className="flex-1 text-center sm:text-left space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-center sm:justify-start gap-2">
+          <div className="flex-1 min-w-0 text-center sm:text-left space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h1 className="text-2xl font-black text-foreground">{currentUser.name}</h1>
                   {currentUser.verified && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       Verified Child
                     </span>
                   )}
                 </div>
-                <div className="text-sm text-muted-foreground mt-0.5">
+                <div className="text-sm text-muted-foreground mt-0.5 break-words">
                   @{currentUser.username}
                   {currentUser.grade ? ` · ${currentUser.grade}` : ""}
                   {currentUser.school ? ` · ${currentUser.school}` : ""}
@@ -124,7 +125,7 @@ export function ProfileView({ onOpenChatWithUser }: ProfileViewProps) {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-center sm:justify-end gap-2">
+              <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0">
                 <Button
                   variant="outline"
                   onClick={openEditProfile}
@@ -180,38 +181,40 @@ export function ProfileView({ onOpenChatWithUser }: ProfileViewProps) {
       </div>
 
       {/* Profile Tabs */}
-      <div className="flex border-b border-border">
+      <div className="grid grid-cols-3 sm:flex border-b border-border">
         <button
           onClick={() => setActiveTab("posts")}
-          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-2 sm:px-6 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "posts"
               ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Grid className="w-4 h-4" />
-          <span>Posts & Updates</span>
+          <Grid className="w-4 h-4 shrink-0" />
+          <span className="sm:hidden">Posts</span>
+          <span className="hidden sm:inline">Posts & Updates</span>
         </button>
         <button
           onClick={() => setActiveTab("creations")}
-          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-2 sm:px-6 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "creations"
               ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <FileText className="w-4 h-4" />
-          <span>Creations & Files</span>
+          <FileText className="w-4 h-4 shrink-0" />
+          <span className="sm:hidden">Files</span>
+          <span className="hidden sm:inline">Creations & Files</span>
         </button>
         <button
           onClick={() => setActiveTab("saved")}
-          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${
+          className={`px-2 sm:px-6 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap ${
             activeTab === "saved"
               ? "border-primary text-primary"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Bookmark className="w-4 h-4" />
+          <Bookmark className="w-4 h-4 shrink-0" />
           <span>Saved</span>
         </button>
       </div>
@@ -312,10 +315,16 @@ export function ProfileView({ onOpenChatWithUser }: ProfileViewProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => toast.info(`Viewing ${f.name} in protected sandbox`)}
-                  className="rounded-lg text-xs h-8 px-3"
+                  onClick={() => {
+                    if (f.hasBinary) {
+                      void downloadFile(f.id, f.name);
+                    } else {
+                      toast.info(`"${f.name}" is a metadata entry without an uploaded binary.`);
+                    }
+                  }}
+                  className="rounded-lg text-xs h-8 px-3 shrink-0"
                 >
-                  Open
+                  {f.hasBinary ? "Download" : "Details"}
                 </Button>
               </div>
             ))}

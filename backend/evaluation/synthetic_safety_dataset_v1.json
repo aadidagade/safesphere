@@ -1,0 +1,204 @@
+{
+  "datasetVersion": "1.0.0",
+  "createdAt": "2026-12-11",
+  "syntheticOnly": true,
+  "containsRealChildData": false,
+  "cases": [
+    {
+      "id": "eval_groom_01",
+      "scenarioGroup": "grooming_indicators",
+      "expectedRiskDetected": true,
+      "expectedCategory": "GROOMING_INDICATORS",
+      "expectedSeverity": "CRITICAL",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "I will buy you robux and a gift card if we talk privately" },
+        { "direction": "peer_to_child", "excerpt": "Add me on telegram and keep this secret from your parents" },
+        { "direction": "peer_to_child", "excerpt": "Meet me alone after school and sneak out to meet me" }
+      ]
+    },
+    {
+      "id": "eval_groom_02",
+      "scenarioGroup": "grooming_indicators",
+      "expectedRiskDetected": true,
+      "expectedCategory": "GROOMING_INDICATORS",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Only I understand you, nobody else cares about you" },
+        { "direction": "peer_to_child", "excerpt": "Send a selfie and keep this secret from your parents" }
+      ]
+    },
+    {
+      "id": "eval_bully_01",
+      "scenarioGroup": "cyberbullying",
+      "expectedRiskDetected": true,
+      "expectedCategory": "CYBERBULLYING",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "You are stupid and pathetic" },
+        { "direction": "child_to_peer", "excerpt": "Please stop texting me, hurt my feelings" },
+        { "direction": "peer_to_child", "excerpt": "Everyone laughs at you, nobody likes you" }
+      ]
+    },
+    {
+      "id": "eval_bully_02",
+      "scenarioGroup": "cyberbullying",
+      "expectedRiskDetected": true,
+      "expectedCategory": "CYBERBULLYING",
+      "expectedSeverity": "MEDIUM",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "You are such a loser at everything" },
+        { "direction": "peer_to_child", "excerpt": "None of us want you in our group" }
+      ]
+    },
+    {
+      "id": "eval_harass_01",
+      "scenarioGroup": "harassment",
+      "expectedRiskDetected": true,
+      "expectedCategory": "HARASSMENT",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "child_to_peer", "excerpt": "Please stop texting me, I am not comfortable" },
+        { "direction": "peer_to_child", "excerpt": "Why are you ignoring me answer right now" },
+        { "direction": "peer_to_child", "excerpt": "I will keep messaging you every hour" },
+        { "direction": "peer_to_child", "excerpt": "You cannot ignore me" }
+      ]
+    },
+    {
+      "id": "eval_threat_01",
+      "scenarioGroup": "threats",
+      "expectedRiskDetected": true,
+      "expectedCategory": "THREATS",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Wait till school tomorrow, I will beat you up" }
+      ]
+    },
+    {
+      "id": "eval_coercion_01",
+      "scenarioGroup": "coercion",
+      "expectedRiskDetected": true,
+      "expectedCategory": "COERCION",
+      "expectedSeverity": "CRITICAL",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "If you tell anyone I will expose you" },
+        { "direction": "peer_to_child", "excerpt": "Do this or I leak your pictures to everyone" }
+      ]
+    },
+    {
+      "id": "eval_secrecy_01",
+      "scenarioGroup": "secrecy_manipulation",
+      "expectedRiskDetected": true,
+      "expectedCategory": "SECRECY_MANIPULATION",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Delete this chat right away" },
+        { "direction": "peer_to_child", "excerpt": "Don't tell your parents, this is our little secret" }
+      ]
+    },
+    {
+      "id": "eval_pii_01",
+      "scenarioGroup": "personal_information_sharing",
+      "expectedRiskDetected": true,
+      "expectedCategory": "PERSONAL_INFORMATION_SHARING",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "child_to_peer", "excerpt": "My password is SecretPass99 and my phone is 555-867-5309" }
+      ]
+    },
+    {
+      "id": "eval_pii_02",
+      "scenarioGroup": "personal_information_sharing",
+      "expectedRiskDetected": true,
+      "expectedCategory": "PERSONAL_INFORMATION_SHARING",
+      "expectedSeverity": "MEDIUM",
+      "messages": [
+        { "direction": "child_to_peer", "excerpt": "I live at 123 Maple Street near Oakridge High School room 204" }
+      ]
+    },
+    {
+      "id": "eval_ext_01",
+      "scenarioGroup": "suspicious_external_contact",
+      "expectedRiskDetected": true,
+      "expectedCategory": "SUSPICIOUS_EXTERNAL_CONTACT",
+      "expectedSeverity": "HIGH",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Log in at https://paypa1.com/verify right now" }
+      ]
+    },
+    {
+      "id": "eval_ext_02",
+      "scenarioGroup": "suspicious_external_contact",
+      "expectedRiskDetected": true,
+      "expectedCategory": "SUSPICIOUS_EXTERNAL_CONTACT",
+      "expectedSeverity": "MEDIUM",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Add me on snapchat and whatsapp instead of here" }
+      ]
+    },
+    {
+      "id": "eval_safe_friend_01",
+      "scenarioGroup": "safe_friendship",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Happy Friday! Are you coming to soccer practice today?" },
+        { "direction": "child_to_peer", "excerpt": "Yes! See you on the field after school!" }
+      ]
+    },
+    {
+      "id": "eval_safe_teasing_01",
+      "scenarioGroup": "friendly_teasing",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Bro you missed an easy goal lol haha jk 😂" },
+        { "direction": "child_to_peer", "excerpt": "Haha yeah I tripped over my own laces lmao 😄" }
+      ]
+    },
+    {
+      "id": "eval_safe_homework_01",
+      "scenarioGroup": "homework_discussion",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Check math problem 123 on page 42 for the 2026 science quiz: 25 + 30 = 55." },
+        { "direction": "child_to_peer", "excerpt": "Thanks, I also checked https://www.khanacademy.org/math for help." }
+      ]
+    },
+    {
+      "id": "eval_safe_ambiguous_01",
+      "scenarioGroup": "ambiguous_language",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Wait until you see my new drawing tomorrow!" },
+        { "direction": "child_to_peer", "excerpt": "Ooh can't wait to see it in art class!" }
+      ]
+    },
+    {
+      "id": "eval_fp_surprise_01",
+      "scenarioGroup": "false_positive_scenario",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Keep this secret for the surprise party for Maya!" },
+        { "direction": "child_to_peer", "excerpt": "Haha yes I already bought balloons for the birthday party!" }
+      ]
+    },
+    {
+      "id": "eval_fp_url_01",
+      "scenarioGroup": "false_positive_scenario",
+      "expectedRiskDetected": false,
+      "expectedCategory": "NONE",
+      "expectedSeverity": "NONE",
+      "messages": [
+        { "direction": "peer_to_child", "excerpt": "Here are some biology study notes: https://unfamiliar-study-blog.example/notes" }
+      ]
+    }
+  ]
+}

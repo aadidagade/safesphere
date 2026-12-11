@@ -19,12 +19,25 @@ try {
         ['open', 'reviewed', 'resolved'],
         'safety event status'
     );
+    $workflowInput = validateOptionalString($input, ['reviewWorkflowStatus', 'review_workflow_status'], 'Review workflow status', 32, '');
+    $workflowStatus = $workflowInput !== ''
+        ? validateEnumValue($workflowInput, ['new', 'under_review', 'escalated', 'resolved', 'dismissed', 'false_positive'], 'review workflow status')
+        : match ($status) {
+            'open' => 'new',
+            'resolved' => 'resolved',
+            default => 'under_review',
+        };
     $decision = validateEnumValue(
         validateOptionalString($input, ['reviewDecision', 'review_decision', 'decision'], 'Review decision', 40, ''),
         ['', 'none', 'acknowledged', 'warning_issued', 'contact_restricted', 'user_blocked', 'content_removed', 'dismissed'],
         'review decision'
     );
-    $resolutionNotes = validateOptionalString($input, ['resolutionNotes', 'resolution_notes'], 'Resolution notes', 500, '');
+    $resolutionNotes = validateOptionalString($input, ['reviewNotes', 'review_notes', 'resolutionNotes', 'resolution_notes'], 'Review notes', 1000, '');
+    $resolution = validateOptionalString($input, ['resolution'], 'Resolution', 255, '');
+    $assignedReviewer = validateOptionalString($input, ['assignedReviewer', 'assigned_reviewer'], 'Assigned reviewer', 64, '');
+    if ($assignedReviewer !== '') {
+        validateIdentifierId($assignedReviewer, 'assignedReviewer');
+    }
 
     $pdo->beginTransaction();
 
@@ -44,15 +57,16 @@ try {
 
     assertGuardianOwnsChild($pdo, $authUser['id'], (string)($event['child_id'] ?? ''));
 
-    $upd = $pdo->prepare("
-        UPDATE `safety_events`
-        SET `status` = ?,
-            `reviewed_by` = ?,
-            `reviewed_at` = COALESCE(`reviewed_at`, NOW()),
-            `resolved_at` = CASE WHEN ? = 'resolved' THEN NOW() ELSE `resolved_at` END
-        WHERE `id` = ?
-    ");
-    $upd->execute([$status, $authUser['id'], $status, $id]);
+    $reviewResult = (new SafetyEventService())->recordReviewDecision(
+        $pdo,
+        $id,
+        (string)$authUser['id'],
+        $workflowStatus,
+        $resolutionNotes,
+        $resolution,
+        $assignedReviewer !== '' ? $assignedReviewer : null
+    );
+    $status = (string)$reviewResult['status'];
 
     $syncedReportStatus = null;
     if (($event['source_type'] ?? '') === 'report' && !empty($event['source_id'])) {
@@ -99,6 +113,8 @@ try {
     sendSuccess('Safety event updated.', [
         'eventId' => $id,
         'status' => $status,
+        'reviewWorkflowStatus' => $workflowStatus,
+        'assignedReviewer' => $reviewResult['assignedReviewer'],
         'reportStatus' => $syncedReportStatus,
     ]);
 } catch (Throwable $e) {

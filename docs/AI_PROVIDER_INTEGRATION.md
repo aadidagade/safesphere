@@ -11,17 +11,42 @@ SAFETY_ANALYSIS_PROVIDER=none
 SAFETY_ANALYSIS_MIN_SEVERITY=medium
 SAFETY_ANALYSIS_CONTEXT_LIMIT=6
 SAFETY_ANALYSIS_MAX_RETRIES=3
+
+# DeepSeek Chat Completions Provider (server-side only)
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-flash
+DEEPSEEK_TIMEOUT=30
+DEEPSEEK_MAX_RETRIES=2
+DEEPSEEK_INPUT_COST_PER_1M=
+DEEPSEEK_OUTPUT_COST_PER_1M=
 ```
 
 ### Supported Operational Modes
 
 | Mode | `SAFETY_ANALYSIS_ENABLED` | `SAFETY_ANALYSIS_MODE` | `SAFETY_ANALYSIS_PROVIDER` | Runtime Behavior |
 | :--- | :--- | :--- | :--- | :--- |
-| **Disabled (Default)** | `false` | `disabled` | `none` | Messaging records a `skipped` job (`ANALYSIS_DISABLED`); no provider runs. |
+| **Disabled (Default)** | `false` | `disabled` | `none` | Messaging records a `skipped` job (`ANALYSIS_DISABLED`); `DisabledSafetyProvider` blocks inference. |
 | **Mock (Dev / QA)** | `true` | `mock` | `mock_safety_provider` | Enqueues `pending` job; `DatabaseAnalysisWorker` executes `MockSafetyProvider` (`[SIMULATED MOCK RESULT]`). |
-| **External Provider (Future)** | `true` | `provider` | `external` | Enqueues `pending` job; future worker dispatches via `FutureExternalAIProviderAdapter` server-side. |
+| **DeepSeek Provider** | `true` | `provider` | `deepseek` | Enqueues `pending` job; `DatabaseAnalysisWorker` dispatches `DeepSeekSafetyProvider` to `POST {DEEPSEEK_BASE_URL}/chat/completions` using `response_format: {"type":"json_object"}`. |
+| **Other External Stub** | `true` | `provider` | `external` | Enqueues `pending` job; `FutureExternalAIProviderAdapter` remains unconfigured unless implemented. |
 
-**Security Rule:** API keys for future providers must only live in server-side environment variables (never `VITE_*`, never returned by `/api/get_safety_analysis_status.php`, never stored in browser storage).
+**Security Rule:** API keys (`DEEPSEEK_API_KEY`) must only live in server-side `.env` or host environment variables (never `VITE_*`, never returned by `/api/get_safety_analysis_status.php`, never selectable or editable by frontend clients, and never written to logs).
+
+### DeepSeek Setup Instructions
+
+1. Keep `SAFETY_ANALYSIS_ENABLED=false` and `SAFETY_ANALYSIS_MODE=disabled` in development unless intentionally testing analysis jobs.
+2. Apply database migrations (`php backend/migrate.php`) so `safety_analysis_usage_logs` (Migration 013) is present.
+3. Configure server-side `.env`:
+   - Set `DEEPSEEK_API_KEY` to your server-side DeepSeek secret key.
+   - Keep `DEEPSEEK_BASE_URL=https://api.deepseek.com` and `DEEPSEEK_MODEL=deepseek-flash` (or another supported DeepSeek model).
+   - Tune `DEEPSEEK_TIMEOUT` (seconds, default `30`) and `DEEPSEEK_MAX_RETRIES` (default `2`, retries transient timeouts, HTTP `429`, and HTTP `5xx`).
+   - Optionally set `DEEPSEEK_INPUT_COST_PER_1M` and `DEEPSEEK_OUTPUT_COST_PER_1M` (USD per 1M tokens) to record `estimated_cost_usd` in `safety_analysis_usage_logs`.
+4. To enable DeepSeek in a controlled environment, set `SAFETY_ANALYSIS_ENABLED=true`, `SAFETY_ANALYSIS_MODE=provider`, and `SAFETY_ANALYSIS_PROVIDER=deepseek`, then run a queue worker (`DatabaseAnalysisWorker`) over pending jobs. Message delivery (`send_message.php`) remains non-blocking even if DeepSeek is unreachable.
+
+### Usage Monitoring & Safe Logging
+
+`DeepSeekSafetyProvider` and `DatabaseAnalysisWorker` record per-request telemetry into `safety_analysis_usage_logs` (`correlation_id`, `job_id`, `provider`, `model`, `request_timestamp`, `input_tokens`, `output_tokens`, `total_tokens`, `latency_ms`, `success`, `error_category`, `http_status`, `estimated_cost_usd`) and emit concise `error_log` lines with correlation IDs only. Raw prompts, message transcripts, model responses, and API keys are never logged or stored in usage monitoring tables.
 
 ---
 

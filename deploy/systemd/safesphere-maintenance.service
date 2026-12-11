@@ -1,0 +1,13 @@
+[Unit]
+Description=SafeSphere Scheduled Maintenance Task
+After=mysql.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/safesphere
+EnvironmentFile=/etc/safesphere/safesphere.env
+ExecStart=/usr/bin/php /var/www/safesphere/backend/workers/maintenance.php
+StandardOutput=journal
+StandardError=journal

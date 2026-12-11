@@ -16,6 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -152,24 +159,24 @@ export function FilesView() {
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div className="relative flex-1 w-full min-w-0">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search documents, projects, or friends..."
+            placeholder="Search files, projects, or friends..."
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="pl-9 h-10 rounded-full border-border bg-white text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          <Filter className="w-3.5 h-3.5 text-muted-foreground ml-1 mr-0.5" />
+        <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto shrink-0">
+          <Filter className="w-3.5 h-3.5 text-muted-foreground mr-0.5 shrink-0" />
           {["all", "pdf", "ppt", "image", "doc"].map(category => (
             <button
               key={category}
               onClick={() => setSelectedFilter(category)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap ${
                 selectedFilter === category
                   ? "bg-primary text-white"
                   : "bg-white border border-border text-muted-foreground hover:bg-muted"
@@ -225,7 +232,7 @@ export function FilesView() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/60">
                   {isOwner && (
                     <Button
                       variant="ghost"
@@ -365,15 +372,19 @@ export function FilesView() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">Sharing Visibility</label>
-                <select
+                <Select
                   value={visibility}
-                  onChange={e => setVisibility(e.target.value as FileVisibility)}
-                  className="w-full h-9 rounded-md border border-input bg-white px-2.5 text-sm"
+                  onValueChange={val => setVisibility(val as FileVisibility)}
                 >
-                  <option value="circle">SafeSphere Circle</option>
-                  <option value="shared_friends">Approved Friends Only</option>
-                  <option value="private">Private (Only Me)</option>
-                </select>
+                  <SelectTrigger className="w-full h-9 rounded-md bg-white text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="circle">SafeSphere Circle</SelectItem>
+                    <SelectItem value="shared_friends">Approved Friends Only</SelectItem>
+                    <SelectItem value="private">Private (Only Me)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter className="flex justify-end gap-2 pt-2">

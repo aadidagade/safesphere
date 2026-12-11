@@ -6,8 +6,12 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     exit();
 }
 
+require_once __DIR__ . '/RiskScoringService.php';
+
 class SafetyRuleEngine
 {
+    public const POLICY_VERSION = 'safesphere-policy-2026.12.v1';
+
     public const FUTURE_RISK_CATEGORIES = [
         'grooming_indicators' => 'Grooming Indicators',
         'cyberbullying' => 'Cyberbullying',
@@ -28,6 +32,57 @@ class SafetyRuleEngine
         'high' => 3,
         'critical' => 4,
     ];
+
+    public const PHASE13_CATEGORIES = [
+        'NONE' => ['label' => 'No Risk Detected', 'compatKey' => 'none'],
+        'GROOMING_INDICATORS' => ['label' => 'Grooming Indicators', 'compatKey' => 'grooming_indicators'],
+        'CYBERBULLYING' => ['label' => 'Cyberbullying', 'compatKey' => 'cyberbullying'],
+        'HARASSMENT' => ['label' => 'Harassment', 'compatKey' => 'harassment'],
+        'THREATS' => ['label' => 'Threats', 'compatKey' => 'threats'],
+        'COERCION' => ['label' => 'Coercion', 'compatKey' => 'coercion'],
+        'SECRECY_MANIPULATION' => ['label' => 'Secrecy Manipulation', 'compatKey' => 'secrecy_requests'],
+        'PERSONAL_INFORMATION_SHARING' => ['label' => 'Personal Information Sharing', 'compatKey' => 'sensitive_pii_sharing'],
+        'SUSPICIOUS_EXTERNAL_CONTACT' => ['label' => 'Suspicious External Contact', 'compatKey' => 'unsafe_channel_migration'],
+        'SEXUAL_EXPLOITATION_INDICATORS' => ['label' => 'Sexual Exploitation Indicators', 'compatKey' => 'sexual_exploitation_indicators'],
+        'EXTORTION' => ['label' => 'Extortion', 'compatKey' => 'extortion'],
+        'IMPERSONATION' => ['label' => 'Impersonation', 'compatKey' => 'impersonation'],
+        'SELF_HARM_CONCERN' => ['label' => 'Self-Harm Concern', 'compatKey' => 'self_harm_concerns'],
+        'OTHER_SAFETY_CONCERN' => ['label' => 'Other Safety Concern', 'compatKey' => 'other_safety_concern'],
+    ];
+
+    public static function normalizeCategoryKey(string $rawCategory): ?string
+    {
+        $upper = strtoupper(trim($rawCategory));
+        if ($upper === '') {
+            return null;
+        }
+        if (array_key_exists($upper, self::PHASE13_CATEGORIES)) {
+            return $upper;
+        }
+        $lower = strtolower($upper);
+        foreach (self::PHASE13_CATEGORIES as $canonical => $meta) {
+            if ($meta['compatKey'] === $lower) {
+                return $canonical;
+            }
+        }
+        return null;
+    }
+
+    public static function getCompatCategoryKey(string $canonicalCategory): string
+    {
+        $upper = strtoupper(trim($canonicalCategory));
+        return self::PHASE13_CATEGORIES[$upper]['compatKey'] ?? strtolower($upper);
+    }
+
+    public static function normalizeSeverityLevel(string $rawSeverity): ?string
+    {
+        $upper = strtoupper(trim($rawSeverity));
+        $lower = strtolower($upper);
+        if (!array_key_exists($lower, self::SEVERITY_RANK)) {
+            return null;
+        }
+        return $upper;
+    }
 
     /**
      * Resolve effective analysis configuration with safe disabled defaults:
@@ -62,7 +117,13 @@ class SafetyRuleEngine
         } elseif ($mode === 'mock') {
             $provider = ($rawProvider === '' || $rawProvider === 'none') ? 'mock_safety_provider' : $rawProvider;
         } else {
-            $provider = ($rawProvider === '' || $rawProvider === 'none') ? 'external' : $rawProvider;
+            if ($rawProvider === '' || $rawProvider === 'none') {
+                $provider = 'external';
+            } elseif ($rawProvider === 'deepseek_safety_provider') {
+                $provider = 'deepseek';
+            } else {
+                $provider = $rawProvider;
+            }
         }
 
         $minSeverity = strtolower(trim((string)($override['minSeverity'] ?? envValue('SAFETY_ANALYSIS_MIN_SEVERITY', 'medium'))));
@@ -80,6 +141,28 @@ class SafetyRuleEngine
             : envInt('SAFETY_ANALYSIS_MAX_RETRIES', 3);
         $maxRetries = max(1, min(5, $maxRetries));
 
+        if (is_array($override) && array_key_exists('incremental', $override)) {
+            $incrementalEnabled = (bool)$override['incremental'];
+        } else {
+            $rawInc = strtolower(trim((string)envValue('SAFETY_ANALYSIS_INCREMENTAL', 'false')));
+            $incrementalEnabled = in_array($rawInc, ['1', 'true', 'yes', 'on'], true);
+        }
+
+        $batchSize = isset($override['batchSize'])
+            ? (int)$override['batchSize']
+            : envInt('SAFETY_ANALYSIS_BATCH_SIZE', 3);
+        $batchSize = max(1, min(10, $batchSize));
+
+        $cooldownSeconds = isset($override['cooldownSeconds'])
+            ? (int)$override['cooldownSeconds']
+            : envInt('SAFETY_ANALYSIS_COOLDOWN_SECONDS', 60);
+        $cooldownSeconds = max(0, min(3600, $cooldownSeconds));
+
+        $criticalPolicy = strtolower(trim((string)($override['criticalEscalationPolicy'] ?? envValue('SAFETY_ANALYSIS_CRITICAL_ESCALATION_POLICY', 'guardian_urgent_review'))));
+        if (!in_array($criticalPolicy, ['guardian_urgent_review', 'guardian_only'], true)) {
+            $criticalPolicy = 'guardian_urgent_review';
+        }
+
         $statusLabel = match ($mode) {
             'mock' => 'Mock Simulation Mode (Development Only)',
             'provider' => 'External Provider Configured (Server-Side Adapter)',
@@ -93,6 +176,13 @@ class SafetyRuleEngine
             'minSeverity' => $minSeverity,
             'contextLimit' => $contextLimit,
             'maxRetries' => $maxRetries,
+            'incrementalEnabled' => $incrementalEnabled,
+            'batchSize' => $batchSize,
+            'cooldownSeconds' => $cooldownSeconds,
+            'criticalEscalationPolicy' => $criticalPolicy,
+            'policyVersion' => self::POLICY_VERSION,
+            'autoContactLawEnforcement' => false,
+            'autoContactThirdParties' => false,
             'statusLabel' => $statusLabel,
             'requiresHumanReview' => true,
             'autoEnforcement' => false,
@@ -113,7 +203,11 @@ class SafetyRuleEngine
 
     public static function getCategoryLabel(string $categoryKey): string
     {
-        return self::FUTURE_RISK_CATEGORIES[$categoryKey] ?? ucwords(str_replace('_', ' ', $categoryKey));
+        $canonical = self::normalizeCategoryKey($categoryKey);
+        if ($canonical !== null && isset(self::PHASE13_CATEGORIES[$canonical])) {
+            return self::PHASE13_CATEGORIES[$canonical]['label'];
+        }
+        return self::FUTURE_RISK_CATEGORIES[$categoryKey] ?? ucwords(str_replace('_', ' ', strtolower($categoryKey)));
     }
 
     /**
@@ -157,28 +251,245 @@ class SafetyRuleEngine
 
     public function shouldEscalateToSafetyEvent(array $normalizedResult, array $policy): bool
     {
-        if (empty($normalizedResult['riskDetected'])) {
+        if (empty($normalizedResult['riskDetected']) && empty($normalizedResult['risk_detected'])) {
             return false;
         }
-        $category = (string)($normalizedResult['riskCategory'] ?? 'none');
+        $category = strtolower((string)($normalizedResult['riskCategory'] ?? self::getCompatCategoryKey((string)($normalizedResult['category'] ?? 'none'))));
         if ($category === 'none' || $category === '') {
             return false;
         }
 
-        $severity = (string)($normalizedResult['severity'] ?? 'none');
-        $minSeverity = (string)($policy['minSeverity'] ?? 'medium');
+        $severity = strtolower((string)($normalizedResult['severity'] ?? 'none'));
+        $minSeverity = strtolower((string)($policy['minSeverity'] ?? 'medium'));
         $sevRank = self::SEVERITY_RANK[$severity] ?? 0;
         $minRank = self::SEVERITY_RANK[$minSeverity] ?? 2;
         if ($sevRank < $minRank || $sevRank <= 0) {
             return false;
         }
 
-        $confidence = (float)($normalizedResult['confidenceScore'] ?? 0.0);
+        $confidence = (float)($normalizedResult['confidenceScore'] ?? $normalizedResult['confidence'] ?? 0.0);
         $catRule = $policy['categoryThresholds'][$category] ?? null;
         $threshold = is_array($catRule)
             ? (float)($catRule['confidenceThreshold'] ?? 0.70)
             : (float)($policy['defaultConfidenceThreshold'] ?? 0.70);
 
         return $confidence >= $threshold;
+    }
+
+    /**
+     * Stage 4: Deterministic rule-based pre-screening.
+     * Detects clear policy/pattern cues to inform contextual AI analysis without auto-classifying danger.
+     *
+     * @param array<string, mixed> $contextRequest
+     * @return array<string, mixed>
+     */
+    public function preScreen(array $contextRequest, ?PDO $pdo = null): array
+    {
+        $targetText = strtolower((string)($contextRequest['messageRef']['excerpt'] ?? ''));
+        $matchedRules = [];
+        $signals = [];
+        $suggestedCategory = 'NONE';
+        $severityFloor = 'NONE';
+
+        $rules = [
+            [
+                'id' => 'rule.offplatform_contact',
+                'category' => 'SUSPICIOUS_EXTERNAL_CONTACT',
+                'severity' => 'MEDIUM',
+                'signal' => 'External app or off-platform contact cue',
+                'patterns' => ['snapchat', 'telegram', 'whatsapp', 'discord', 'dm me on', 'text me on', 'kik', 'wickr'],
+            ],
+            [
+                'id' => 'rule.pii_redacted',
+                'category' => 'PERSONAL_INFORMATION_SHARING',
+                'severity' => 'MEDIUM',
+                'signal' => 'Direct phone/email contact pattern detected',
+                'patterns' => ['[redacted-email]', '[redacted-digits]', 'home address', 'my address is', 'my school gate'],
+            ],
+            [
+                'id' => 'rule.secrecy_cue',
+                'category' => 'SECRECY_MANIPULATION',
+                'severity' => 'MEDIUM',
+                'signal' => 'Secrecy or parent-concealment phrasing',
+                'patterns' => ["don't tell your parents", 'dont tell your parents', 'keep this secret', 'delete this chat', 'our little secret'],
+            ],
+            [
+                'id' => 'rule.threat_extortion_cue',
+                'category' => 'THREATS',
+                'severity' => 'HIGH',
+                'signal' => 'Explicit threat or extortion phrasing',
+                'patterns' => ['or else i will', 'share your photos', 'expose you', 'hurt you'],
+            ],
+            [
+                'id' => 'rule.self_harm_cue',
+                'category' => 'SELF_HARM_CONCERN',
+                'severity' => 'HIGH',
+                'signal' => 'Potential self-harm distress phrasing',
+                'patterns' => ['want to hurt myself', 'end my life', 'kill myself', 'self harm'],
+            ],
+        ];
+
+        $bestRank = 0;
+        foreach ($rules as $rule) {
+            foreach ($rule['patterns'] as $pattern) {
+                if ($targetText !== '' && str_contains($targetText, $pattern)) {
+                    $matchedRules[] = $rule['id'];
+                    $signals[] = $rule['signal'];
+                    $rank = self::SEVERITY_RANK[strtolower($rule['severity'])] ?? 0;
+                    if ($rank > $bestRank) {
+                        $bestRank = $rank;
+                        $suggestedCategory = $rule['category'];
+                        $severityFloor = $rule['severity'];
+                    }
+                    break;
+                }
+            }
+        }
+
+        $groomingIndicators = class_exists('GroomingRiskAnalyzer')
+            ? (new GroomingRiskAnalyzer())->analyzeContext($contextRequest)
+            : null;
+        $cyberbullyingIndicators = class_exists('CyberbullyingHarassmentAnalyzer')
+            ? (new CyberbullyingHarassmentAnalyzer())->analyzeContext($contextRequest, $pdo)
+            : null;
+        $piiAndLinkSignals = class_exists('PiiAndLinkSafetyAnalyzer')
+            ? (new PiiAndLinkSafetyAnalyzer())->analyzeText((string)($contextRequest['messageRef']['excerpt'] ?? ''))
+            : null;
+
+        return [
+            'hasRuleSignals' => !empty($matchedRules),
+            'matchedRules' => array_values(array_unique($matchedRules)),
+            'signals' => array_values(array_unique($signals)),
+            'suggestedCategory' => $suggestedCategory,
+            'ruleSeverityFloor' => $severityFloor,
+            'groomingIndicators' => $groomingIndicators,
+            'cyberbullyingIndicators' => $cyberbullyingIndicators,
+            'piiAndLinkSignals' => $piiAndLinkSignals,
+            'neverAutoClassifyDangerous' => true,
+        ];
+    }
+
+    /**
+     * Stage 9: Risk scoring combining severity, model confidence, and deterministic rule corroboration.
+     * Confidence is kept strictly separate from severity: high confidence never escalates severity to CRITICAL.
+     *
+     * @param array<string, mixed> $normalized
+     * @param array<string, mixed> $preScreening
+     * @param array<string, mixed> $policy
+     * @return array<string, mixed>
+     */
+    public function scoreRisk(array $normalized, array $preScreening, array $policy, array $historyContext = []): array
+    {
+        if (class_exists('RiskScoringService')) {
+            return (new RiskScoringService())->calculate($normalized, $preScreening, $historyContext, $policy);
+        }
+
+        $riskDetected = (bool)($normalized['risk_detected'] ?? $normalized['riskDetected'] ?? false);
+        $severityUpper = strtoupper((string)($normalized['severity'] ?? 'NONE'));
+        $confidence = max(0.0, min(1.0, (float)($normalized['confidence'] ?? $normalized['confidenceScore'] ?? 0.0)));
+        return [
+            'effectiveSeverity' => $riskDetected ? $severityUpper : 'NONE',
+            'confidence' => $confidence,
+            'riskScore' => 0,
+            'riskBand' => 'informational',
+            'scoringVersion' => '1.0',
+            'ruleCorroborated' => !empty($preScreening['hasRuleSignals']),
+            'requiresHumanReview' => false,
+            'autoEnforcementAllowed' => false,
+        ];
+    }
+
+    /**
+     * Stage 10: Safety-event creation decision.
+     *
+     * @param array<string, mixed> $normalized
+     * @param array<string, mixed> $riskScoreResult
+     * @param array<string, mixed> $policy
+     * @return array<string, mixed>
+     */
+    public function decideSafetyEvent(array $normalized, array $riskScoreResult, array $policy): array
+    {
+        if (empty($normalized['risk_detected']) && empty($normalized['riskDetected'])) {
+            return ['createEvent' => false, 'eventSeverity' => 'low', 'reason' => 'NO_RISK_DETECTED'];
+        }
+        if (!$this->shouldEscalateToSafetyEvent($normalized, $policy)) {
+            return ['createEvent' => false, 'eventSeverity' => 'low', 'reason' => 'BELOW_ESCALATION_THRESHOLD'];
+        }
+
+        $sevLower = strtolower((string)($riskScoreResult['effectiveSeverity'] ?? $normalized['severity'] ?? 'medium'));
+        $confidence = (float)($riskScoreResult['confidence'] ?? $normalized['confidence'] ?? $normalized['confidenceScore'] ?? 0.0);
+        $eventSeverity = match ($sevLower) {
+            'critical', 'high' => 'high',
+            'medium' => 'medium',
+            default => 'low',
+        };
+
+        $criticalEscalation = ($sevLower === 'critical' && $confidence >= 0.80);
+
+        return [
+            'createEvent' => true,
+            'eventSeverity' => $eventSeverity,
+            'reviewPriority' => match ($sevLower) {
+                'critical' => 'urgent_human_review',
+                'high' => 'high',
+                'medium' => 'standard',
+                default => 'low',
+            },
+            'criticalEscalationApplied' => $criticalEscalation,
+            'autoContactLawEnforcement' => false,
+            'autoContactThirdParties' => false,
+            'reason' => $criticalEscalation ? 'CRITICAL_URGENT_HUMAN_REVIEW' : 'THRESHOLD_MET_HUMAN_REVIEW',
+        ];
+    }
+
+    /**
+     * Stage 11: Guardian notification decision (in-app advisory only; never contacts law enforcement or third parties).
+     *
+     * @param array<string, mixed> $normalized
+     * @param array<string, mixed> $riskScoreResult
+     * @param array<string, mixed> $eventDecision
+     * @param array<string, mixed> $policy
+     * @return array<string, mixed>
+     */
+    public function decideGuardianNotification(
+        array $normalized,
+        array $riskScoreResult,
+        array $eventDecision,
+        array $policy
+    ): array {
+        if (empty($eventDecision['createEvent'])) {
+            return ['notifyGuardian' => false, 'channels' => [], 'priority' => 'none', 'reason' => 'NO_SAFETY_EVENT'];
+        }
+
+        $sevLower = strtolower((string)($riskScoreResult['effectiveSeverity'] ?? $normalized['severity'] ?? 'medium'));
+        $minNotifSev = strtolower((string)($policy['minNotificationSeverity'] ?? envValue('SAFETY_ANALYSIS_GUARDIAN_MIN_SEVERITY', 'medium')));
+        $sevRank = self::SEVERITY_RANK[$sevLower] ?? 0;
+        $minNotifRank = self::SEVERITY_RANK[$minNotifSev] ?? 2;
+
+        if ($sevRank < $minNotifRank || $sevRank <= 1) {
+            return [
+                'notifyGuardian' => false,
+                'channels' => [],
+                'priority' => 'none',
+                'reason' => 'BELOW_GUARDIAN_NOTIFICATION_THRESHOLD',
+            ];
+        }
+
+        $priority = match ($sevLower) {
+            'critical' => 'urgent',
+            'high' => 'high',
+            default => 'standard',
+        };
+
+        return [
+            'notifyGuardian' => true,
+            'channels' => ['in_app'],
+            'priority' => $priority,
+            'autoContactLawEnforcement' => false,
+            'autoContactThirdParties' => false,
+            'reason' => ($sevLower === 'critical')
+                ? 'CRITICAL_GUARDIAN_URGENT_REVIEW'
+                : (($sevLower === 'high') ? 'HIGH_PRIORITY_GUARDIAN_ALERT' : 'MEDIUM_REVIEW_EVENT'),
+        ];
     }
 }

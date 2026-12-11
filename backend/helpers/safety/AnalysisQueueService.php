@@ -197,24 +197,83 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
             return new MockSafetyProvider();
         }
         if ($mode === 'provider') {
+            $normalizedId = strtolower(trim($providerId));
+            if (in_array($normalizedId, ['deepseek', 'deepseek_safety_provider'], true)) {
+                return new DeepSeekSafetyProvider();
+            }
             return new FutureExternalAIProviderAdapter($providerId);
         }
-        throw new RuntimeException('Safety analysis is disabled (ANALYSIS_DISABLED).');
+        return new DisabledSafetyProvider();
     }
 
     private function classifyErrorCategory(Throwable $e): string
     {
         $msg = strtoupper($e->getMessage());
-        if (str_contains($msg, 'INVALID_PROVIDER_RESPONSE') || $e instanceof InvalidArgumentException) {
+        $knownCategories = [
+            'INVALID_PROVIDER_RESPONSE',
+            'MISSING_API_KEY',
+            'AUTHENTICATION_FAILED',
+            'RATE_LIMITED',
+            'TIMEOUT',
+            'CONNECTION_ERROR',
+            'HTTP_5XX',
+            'HTTP_4XX',
+            'INVALID_JSON_RESPONSE',
+            'EMPTY_MODEL_CONTENT',
+            'PROVIDER_NOT_CONFIGURED',
+            'ANALYSIS_DISABLED',
+        ];
+        foreach ($knownCategories as $cat) {
+            if (str_contains($msg, $cat)) {
+                return $cat;
+            }
+        }
+        if ($e instanceof InvalidArgumentException) {
             return 'INVALID_PROVIDER_RESPONSE';
         }
-        if (str_contains($msg, 'PROVIDER_NOT_CONFIGURED')) {
-            return 'PROVIDER_NOT_CONFIGURED';
-        }
-        if (str_contains($msg, 'ANALYSIS_DISABLED')) {
-            return 'ANALYSIS_DISABLED';
-        }
         return 'PROVIDER_EXECUTION_ERROR';
+    }
+
+    private function recordUsageMetric(
+        string $jobId,
+        ?SafetyProviderInterface $provider,
+        ?string $overrideErrorCategory = null
+    ): void {
+        if (!($provider instanceof DeepSeekSafetyProvider)) {
+            return;
+        }
+        $metric = $provider->getLastUsageMetric();
+        if (!is_array($metric)) {
+            return;
+        }
+        $success = $overrideErrorCategory !== null ? 0 : (!empty($metric['success']) ? 1 : 0);
+        $errorCat = $overrideErrorCategory ?? ($metric['errorCategory'] ?? null);
+        try {
+            $this->pdo->prepare("
+                INSERT INTO `safety_analysis_usage_logs`
+                (`id`, `correlation_id`, `job_id`, `provider`, `model`, `request_timestamp`,
+                 `input_tokens`, `output_tokens`, `total_tokens`, `latency_ms`,
+                 `success`, `error_category`, `http_status`, `estimated_cost_usd`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ")->execute([
+                'usg_' . bin2hex(random_bytes(8)),
+                substr((string)($metric['correlationId'] ?? ''), 0, 64),
+                $jobId,
+                substr((string)($metric['provider'] ?? 'deepseek'), 0, 64),
+                substr((string)($metric['model'] ?? 'deepseek-flash'), 0, 64),
+                (string)($metric['requestTimestamp'] ?? gmdate('Y-m-d H:i:s')),
+                max(0, (int)($metric['inputTokens'] ?? 0)),
+                max(0, (int)($metric['outputTokens'] ?? 0)),
+                max(0, (int)($metric['totalTokens'] ?? 0)),
+                max(0, (int)($metric['latencyMs'] ?? 0)),
+                $success,
+                $errorCat !== null ? substr((string)$errorCat, 0, 64) : null,
+                isset($metric['httpStatus']) ? (int)$metric['httpStatus'] : null,
+                $metric['estimatedCostUsd'] ?? null,
+            ]);
+        } catch (Throwable $ignore) {
+            // Usage telemetry must never break job processing or message delivery
+        }
     }
 
     public function processJob(string $jobId, ?SafetyProviderInterface $providerOverride = null): array
@@ -272,6 +331,7 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
             WHERE `id` = ?
         ")->execute([$nextAttempt, $jobId]);
 
+        $provider = null;
         try {
             $mode = (string)$runtime['mode'];
             $provider = $providerOverride ?? $this->resolveProvider($mode, (string)$job['provider_id']);
@@ -286,33 +346,74 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 $this->configOverride
             );
 
+            $ruleEngine = new SafetyRuleEngine();
+            $preScreening = $ruleEngine->preScreen($request, $this->pdo);
+            $request['preScreening'] = $preScreening;
+
             $rawResponse = $provider->analyze($request);
             $normalizer = new AnalysisResultNormalizer();
             $normalized = $normalizer->normalize($rawResponse, $request, $provider);
+            $this->recordUsageMetric($jobId, $provider, null);
+
+            $policy = (array)($request['applicablePolicy'] ?? []);
+            $peerId = (string)($request['conversationRef']['peerId'] ?? '');
+            $historyContext = [
+                'escalationProgression' => (string)($request['contextualIndicators']['escalationProgression'] ?? 'none'),
+                'recentEscalation' => in_array((string)($request['contextualIndicators']['escalationProgression'] ?? 'none'), ['gradual_escalation', 'sudden_shift', 'repeated_pattern'], true),
+                'repeatedIncidentsCount' => 0,
+                'priorConfirmedEventsCount' => 0,
+                'priorFalsePositiveCount' => 0,
+            ];
+            try {
+                $histStmt = $this->pdo->prepare("
+                    SELECT
+                        SUM(CASE WHEN `review_workflow_status` IN ('new', 'under_review', 'escalated', 'resolved') THEN 1 ELSE 0 END) AS `active_or_confirmed`,
+                        SUM(CASE WHEN `review_workflow_status` = 'false_positive' THEN 1 ELSE 0 END) AS `fp_count`
+                    FROM `safety_events`
+                    WHERE `child_id` = ?
+                      AND `related_contact_id` <=> ?
+                      AND `deleted_at` IS NULL
+                      AND `created_at` >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+                ");
+                $histStmt->execute([(string)$job['child_id'], $peerId !== '' ? $peerId : null]);
+                $histRow = $histStmt->fetch(PDO::FETCH_ASSOC);
+                if ($histRow) {
+                    $historyContext['repeatedIncidentsCount'] = (int)($histRow['active_or_confirmed'] ?? 0);
+                    $historyContext['priorConfirmedEventsCount'] = (int)($histRow['active_or_confirmed'] ?? 0);
+                    $historyContext['priorFalsePositiveCount'] = (int)($histRow['fp_count'] ?? 0);
+                }
+            } catch (Throwable $ignore) {
+                // Keep safe zero history defaults if columns unavailable
+            }
+
+            $riskScoreResult = $ruleEngine->scoreRisk($normalized, $preScreening, $policy, $historyContext);
 
             $resultId = 'sar_' . bin2hex(random_bytes(8));
             $this->pdo->prepare("
                 INSERT INTO `safety_analysis_results`
                 (`id`, `job_id`, `child_id`, `content_type`, `content_id`, `provider_id`, `analysis_version`, `model_version`,
-                 `is_mock`, `risk_detected`, `risk_category`, `severity`, `confidence_score`, `explanation`,
-                 `signal_references`, `recommended_action`, `processing_meta_json`, `review_status`)
-                VALUES (?, ?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unreviewed')
+                 `is_mock`, `risk_detected`, `risk_category`, `severity`, `confidence_score`, `risk_score`, `explanation`,
+                 `signal_references`, `signals_json`, `recommended_action`, `recommended_review`, `processing_meta_json`, `review_status`)
+                VALUES (?, ?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unreviewed')
             ")->execute([
                 $resultId,
                 $jobId,
                 (string)$job['child_id'],
                 (string)$job['content_id'],
                 $normalized['providerName'],
-                substr((string)$normalized['modelVersion'], 0, 32),
+                substr((string)($normalized['analysis_version'] ?? $normalized['modelVersion']), 0, 32),
                 $normalized['modelVersion'],
                 $normalized['isMock'] ? 1 : 0,
                 $normalized['riskDetected'] ? 1 : 0,
-                $normalized['riskCategory'],
-                $normalized['severity'],
+                $normalized['category'],
+                (string)($normalized['severityLower'] ?? strtolower((string)$normalized['severity'])),
                 $normalized['confidenceScore'],
+                (int)($riskScoreResult['riskScore'] ?? 0),
                 $normalized['explanation'],
                 json_encode($normalized['evidenceReferences'], JSON_UNESCAPED_UNICODE),
+                json_encode($normalized['signals'] ?? [], JSON_UNESCAPED_UNICODE),
                 $normalized['recommendedAction'],
+                !empty($normalized['recommended_review']) ? 1 : 0,
                 json_encode($normalized['processingMetadata'], JSON_UNESCAPED_UNICODE),
             ]);
 
@@ -322,7 +423,8 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 (string)$job['child_id'],
                 $normalized,
                 $request,
-                (array)($request['applicablePolicy'] ?? [])
+                $policy,
+                $riskScoreResult
             );
 
             $this->pdo->prepare("
@@ -347,10 +449,13 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 'resultId' => $resultId,
                 'safetyEventId' => $safetyEventId,
                 'attemptCount' => $nextAttempt,
+                'preScreening' => $preScreening,
+                'riskScore' => $riskScoreResult,
                 'normalized' => $normalized,
             ];
         } catch (Throwable $e) {
             $category = $this->classifyErrorCategory($e);
+            $this->recordUsageMetric($jobId, $provider, $category);
             $hasRetriesLeft = $nextAttempt < $maxAttempts;
             $nextRetrySql = $hasRetriesLeft ? date('Y-m-d H:i:s', time() + (30 * $nextAttempt)) : null;
 

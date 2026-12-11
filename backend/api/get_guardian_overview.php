@@ -43,6 +43,7 @@ try {
             'screenTimeSummary' => fetchScreenTimeAnalytics($pdo, '', $authUser['id'], $timezone),
             'sosStatus' => ['active' => false, 'sos' => null],
             'alerts' => [],
+            'safetySummary' => (new GuardianSummaryService())->buildGuardianSafetyOverview($pdo, [], 0, 0, 0),
         ]);
     }
 
@@ -134,10 +135,15 @@ try {
     // 2. Recent safety events (top 5, prioritizing high severity & open)
     $evStmt = $pdo->prepare("
         SELECT se.`id`, se.`child_id` AS `childId`, c.`name` AS `childName`,
-               se.`type`, se.`title`, se.`category`, se.`detail`, se.`severity`, se.`status`,
-               se.`signals`, se.`recommended_action` AS `recommendedAction`,
+               se.`type`, se.`title`, se.`category`, se.`detail`, se.`severity`,
+               se.`risk_band` AS `riskBand`, se.`confidence_score` AS `confidenceScore`,
+               se.`status`, se.`review_workflow_status` AS `reviewWorkflowStatus`,
+               se.`signals`, se.`evidence_references` AS `evidenceReferences`,
+               se.`recommended_action` AS `recommendedAction`,
                se.`related_contact_id` AS `relatedContactId`, se.`related_contact_name` AS `relatedContactName`,
                se.`source_type` AS `sourceType`, se.`source_id` AS `sourceId`,
+               se.`model_version` AS `modelVersion`, se.`analysis_version` AS `analysisVersion`,
+               se.`review_notes` AS `reviewNotes`, se.`resolution`, se.`incident_count` AS `incidentCount`,
                se.`reviewed_by` AS `reviewedBy`, se.`reviewed_at` AS `reviewedAt`, se.`resolved_at` AS `resolvedAt`,
                se.`created_at` AS `createdAt`, DATE_FORMAT(se.`created_at`, '%h:%i %p') AS `time`,
                r.`status` AS `reportStatus`, r.`review_decision` AS `reviewDecision`, r.`resolution_notes` AS `resolutionNotes`
@@ -253,6 +259,14 @@ try {
         ];
     }
 
+    $safetySummary = (new GuardianSummaryService())->buildGuardianSafetyOverview(
+        $pdo,
+        $scopeChildIds,
+        $totalPendingApprovals,
+        $totalActiveSos,
+        $totalReportsReview
+    );
+
     sendSuccess('Guardian overview retrieved.', [
         'timezone' => $timezone,
         'selectedChildId' => $primaryChildId,
@@ -269,6 +283,7 @@ try {
         'screenTimeSummary' => $screenTimeSummary,
         'sosStatus' => $sosStatus,
         'alerts' => $alerts,
+        'safetySummary' => $safetySummary,
     ]);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {

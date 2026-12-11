@@ -130,11 +130,11 @@ export function RegisterChildModal({ isOpen, onClose }: RegisterChildModalProps)
 
   return (
     <Dialog open={isOpen} onOpenChange={open => (!open ? handleClose() : null)}>
-      <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden bg-white border border-[#EAEAEA] rounded-3xl shadow-2xl">
+      <DialogContent className="sm:max-w-[500px] p-0 max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden bg-white border border-[#EAEAEA] rounded-3xl shadow-2xl gap-0">
         {/* Header */}
-        <div className="bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/30 p-6 border-b border-[#EAEAEA]">
+        <div className="bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/30 p-5 sm:p-6 pr-12 border-b border-[#EAEAEA] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
               <UserPlus className="w-5 h-5" />
             </div>
             <div>
@@ -151,7 +151,7 @@ export function RegisterChildModal({ isOpen, onClose }: RegisterChildModalProps)
         </div>
 
         {/* Body Content */}
-        <div className="p-6">
+        <div className="p-5 sm:p-6 flex-1 min-h-0 overflow-y-auto">
           {createdChild ? (
             /* Success Credentials View */
             <div className="space-y-5">
@@ -314,8 +314,8 @@ export function RegisterChildModal({ isOpen, onClose }: RegisterChildModalProps)
                       type="text"
                       value={school}
                       onChange={e => setSchool(e.target.value)}
-                      placeholder="e.g. Art Club, Lincoln School, etc."
-                      className="pl-9 h-10 text-xs rounded-xl border-[#EAEAEA] bg-[#FAFAFA] focus:bg-white"
+                      placeholder="e.g. Art Club or School"
+                      className="pl-9 h-9 sm:h-10 text-xs rounded-xl border-[#EAEAEA] bg-[#FAFAFA] focus:bg-white"
                     />
                   </div>
                 </div>
@@ -373,7 +373,7 @@ export function RegisterChildModal({ isOpen, onClose }: RegisterChildModalProps)
               </div>
 
               {/* Buttons */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="bg-white pt-3 pb-1 border-t border-[#EAEAEA] flex items-center gap-3">
                 <Button
                   type="button"
                   variant="outline"

@@ -184,3 +184,11 @@
 .gradient-brand {
   background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
 }
+
+@utility scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

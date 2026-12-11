@@ -138,9 +138,9 @@ export function GuardianSafetyEvents() {
       )}
 
       {/* Filter Tabs & Search */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          <Filter className="w-3.5 h-3.5 text-muted-foreground ml-1 mr-0.5" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
+          <Filter className="w-3.5 h-3.5 text-muted-foreground mr-0.5 shrink-0" />
           {[
             { id: "all", label: `All (${safetyEvents.length})` },
             {

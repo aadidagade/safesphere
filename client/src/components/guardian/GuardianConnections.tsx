@@ -94,8 +94,8 @@ export function GuardianConnections() {
       />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-black text-foreground">Connections & Safety Review</h2>
             {parentPendingRequests.length > 0 && (
@@ -109,7 +109,7 @@ export function GuardianConnections() {
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full lg:w-64 shrink-0">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search connections..."
@@ -121,44 +121,50 @@ export function GuardianConnections() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border overflow-x-auto">
+      <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-1.5 sm:gap-0 sm:border-b sm:border-border">
         <button
           onClick={() => setActiveTab("parent_approval")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap ${
             activeTab === "parent_approval"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <ShieldAlert className="w-4 h-4 text-amber-500" />
-          <span>Parent Approvals ({parentPendingRequests.length})</span>
+          <span className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>Parent Approvals ({parentPendingRequests.length})</span>
+          </span>
           {parentPendingRequests.length > 0 && (
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
           )}
         </button>
 
         <button
           onClick={() => setActiveTab("approved")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap ${
             activeTab === "approved"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Users className="w-4 h-4" />
-          <span>Approved Contacts ({friends.length})</span>
+          <span className="flex items-center gap-2">
+            <Users className="w-4 h-4 shrink-0" />
+            <span>Approved Contacts ({friends.length})</span>
+          </span>
         </button>
 
         <button
           onClick={() => setActiveTab("child_pending")}
-          className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl sm:rounded-none sm:border-b-2 transition-colors flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap ${
             activeTab === "child_pending"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
+              ? "bg-accent/70 sm:bg-transparent border border-primary/20 sm:border-0 sm:border-b-2 sm:border-primary text-primary"
+              : "bg-white sm:bg-transparent border border-border sm:border-0 sm:border-b-2 sm:border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <UserCheck className="w-4 h-4 text-indigo-500" />
-          <span>Waiting on Child ({friendRequests.length})</span>
+          <span className="flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-indigo-500 shrink-0" />
+            <span>Waiting on Child ({friendRequests.length})</span>
+          </span>
         </button>
       </div>
 

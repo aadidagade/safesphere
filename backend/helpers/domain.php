@@ -461,6 +461,12 @@ function formatSafetyEventDto(array $e): array {
         $decoded = json_decode((string)$e['signals'], true);
         $sigs = is_array($decoded) ? $decoded : [(string)$e['signals']];
     }
+    $evRefs = [];
+    if (!empty($e['evidence_references']) || !empty($e['evidenceReferences'])) {
+        $rawRefs = $e['evidenceReferences'] ?? $e['evidence_references'];
+        $decodedRefs = is_string($rawRefs) ? json_decode($rawRefs, true) : $rawRefs;
+        $evRefs = is_array($decodedRefs) ? $decodedRefs : [];
+    }
 
     return [
         'id' => (string)$e['id'],
@@ -474,12 +480,25 @@ function formatSafetyEventDto(array $e): array {
             ? (string)$e['time']
             : (!empty($e['createdAt']) ? date('h:i A', strtotime((string)$e['createdAt'])) : 'Recently'),
         'createdAt' => $e['createdAt'] ?? $e['created_at'] ?? null,
+        'updatedAt' => $e['updatedAt'] ?? $e['updated_at'] ?? null,
         'reviewedBy' => $e['reviewedBy'] ?? $e['reviewed_by'] ?? null,
+        'assignedReviewer' => $e['assignedReviewer'] ?? $e['assigned_reviewer'] ?? null,
         'reviewedAt' => $e['reviewedAt'] ?? $e['reviewed_at'] ?? null,
         'resolvedAt' => $e['resolvedAt'] ?? $e['resolved_at'] ?? null,
         'severity' => (string)$e['severity'],
+        'riskScore' => isset($e['riskScore']) ? (int)$e['riskScore'] : (int)($e['risk_score'] ?? 0),
+        'riskBand' => (string)($e['riskBand'] ?? $e['risk_band'] ?? 'informational'),
+        'confidenceScore' => isset($e['confidenceScore']) ? (float)$e['confidenceScore'] : (float)($e['confidence_score'] ?? 0.0),
         'status' => (string)$e['status'],
+        'reviewWorkflowStatus' => (string)($e['reviewWorkflowStatus'] ?? $e['review_workflow_status'] ?? 'new'),
+        'reviewNotes' => $e['reviewNotes'] ?? $e['review_notes'] ?? null,
+        'resolution' => $e['resolution'] ?? null,
+        'incidentCount' => isset($e['incidentCount']) ? (int)$e['incidentCount'] : (int)($e['incident_count'] ?? 1),
         'signals' => $sigs,
+        'evidenceReferences' => $evRefs,
+        'modelVersion' => $e['modelVersion'] ?? $e['model_version'] ?? null,
+        'analysisVersion' => $e['analysisVersion'] ?? $e['analysis_version'] ?? null,
+        'scoringVersion' => $e['scoringVersion'] ?? $e['scoring_version'] ?? '1.0',
         'recommendedAction' => ($e['recommendedAction'] ?? $e['recommended_action'] ?? '') ?: 'No action needed.',
         'relatedContactId' => $e['relatedContactId'] ?? $e['related_contact_id'] ?? null,
         'relatedContactName' => $e['relatedContactName'] ?? $e['related_contact_name'] ?? null,

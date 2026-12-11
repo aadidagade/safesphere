@@ -1,0 +1,18 @@
+[Unit]
+Description=SafeSphere Safety Analysis Queue Worker
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/safesphere
+EnvironmentFile=/etc/safesphere/safesphere.env
+ExecStart=/usr/bin/php /var/www/safesphere/backend/workers/analysis_worker.php --sleep=5 --batch=10
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

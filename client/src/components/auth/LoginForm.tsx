@@ -68,13 +68,13 @@ export function LoginForm({ onSwitchToSignUp }: LoginFormProps) {
               setIdentifier("");
               setFormError(null);
             }}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
               selectedRole === "child"
                 ? "bg-white text-primary shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <User className="w-3.5 h-3.5" />
+            <User className="w-3.5 h-3.5 shrink-0" />
             <span>Child / Youth</span>
           </button>
 
@@ -85,13 +85,13 @@ export function LoginForm({ onSwitchToSignUp }: LoginFormProps) {
               setIdentifier("");
               setFormError(null);
             }}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
               selectedRole === "guardian"
                 ? "bg-white text-primary shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Shield className="w-3.5 h-3.5" />
+            <Shield className="w-3.5 h-3.5 shrink-0" />
             <span>Parent / Guardian</span>
           </button>
         </div>

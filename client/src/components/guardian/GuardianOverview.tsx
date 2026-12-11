@@ -15,6 +15,13 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import { AsyncStatusBanner } from "@/components/ui/AsyncStatusBanner";
 import { useSocialState } from "@/contexts/SocialStateContext";
 import { SafetyEventDetailModal } from "./SafetyEventDetailModal";
@@ -49,6 +56,16 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
   const [isRegisterChildOpen, setIsRegisterChildOpen] = useState(false);
 
   const selectedEvent = safetyEvents.find(e => e.id === selectedEventId) || null;
+  const selectedOverviewChild = selectedGuardianChildId
+    ? registeredChildren.find(c => c.id === selectedGuardianChildId)
+    : undefined;
+  const overviewHeading = selectedOverviewChild
+    ? `${selectedOverviewChild.name}'s Weekly Overview`
+    : registeredChildren.length === 1
+    ? `${registeredChildren[0].name}'s Weekly Overview`
+    : registeredChildren.length > 1
+    ? "Family Weekly Overview"
+    : "Child SafeSphere Overview";
   const overviewEvents = guardianOverview?.recentSafetyEvents?.length
     ? guardianOverview.recentSafetyEvents
     : safetyEvents;
@@ -56,6 +73,7 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
   const recentReports = guardianOverview?.recentReportsRequiringReview ?? [];
   const accountAlerts = guardianOverview?.alerts ?? [];
   const totals = guardianOverview?.totals;
+  const safetySummary = guardianOverview?.safetySummary;
   const activeScreenTime = guardianOverview?.screenTimeSummary || screenTimeData;
 
   const todayMinutes = activeScreenTime?.today?.totalMinutes ?? 0;
@@ -108,16 +126,16 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
       {/* Top Banner Notice */}
       <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-primary uppercase tracking-wider">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-primary uppercase tracking-wider whitespace-nowrap">
               Family Guardian Brief
             </span>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
               Live Monitoring
             </span>
           </div>
           <h2 className="text-xl font-black text-foreground mt-0.5">
-            {registeredChildren[0]?.name ? `${registeredChildren[0].name}'s Weekly Overview` : "Child SafeSphere Overview"}
+            {overviewHeading}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Safe communication signals, screen time metrics, and circle status.
@@ -126,21 +144,28 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
 
         <div className="flex flex-wrap items-center gap-2">
           {registeredChildren.length > 1 && (
-            <select
-              value={selectedGuardianChildId || ""}
-              onChange={e => {
-                void loadScreenTimeForChild(e.target.value || undefined);
+            <Select
+              value={selectedGuardianChildId || "__all__"}
+              onValueChange={val => {
+                void loadScreenTimeForChild(val === "__all__" ? undefined : val);
               }}
-              aria-label="Filter overview by child"
-              className="h-8 rounded-xl border border-border bg-white px-2.5 text-xs font-semibold text-foreground"
             >
-              <option value="">All Linked Children</option>
-              {registeredChildren.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name} (@{c.username})
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                size="sm"
+                aria-label="Filter overview by child"
+                className="rounded-xl bg-white text-xs font-semibold text-foreground min-w-[160px]"
+              >
+                <SelectValue placeholder="All Linked Children" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">All Linked Children</SelectItem>
+                {registeredChildren.map(c => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name} (@{c.username})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           <div className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-semibold text-primary flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5" />
@@ -166,7 +191,7 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
                 </span>
               </div>
               <p className="text-xs text-amber-800/90 mt-0.5">
-                New peer connection requests must be verified by you before {registeredChildren[0]?.name || "your child"} can see or accept them.
+                New peer connection requests must be verified by you before {selectedOverviewChild?.name || (registeredChildren.length === 1 ? registeredChildren[0].name : "your child")} can become active friends.
               </p>
             </div>
           </div>
@@ -224,7 +249,7 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {registeredChildren.map(child => (
               <div
                 key={child.id}
@@ -258,7 +283,7 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
       </div>
 
       {/* 4 Metric Quick Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Screen Time */}
         <div
           onClick={() => onNavigateTab("screen_time")}
@@ -417,10 +442,18 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
 
         {/* Actionable Signal Card (Right Column) */}
         <div className="lg:col-span-5 bg-white border border-border rounded-2xl p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              <h3 className="font-bold text-sm text-foreground">Actionable Safety Signal</h3>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  safetySummary?.overallSafetyStatus === "ATTENTION_NEEDED"
+                    ? "bg-rose-500 animate-pulse"
+                    : safetySummary?.overallSafetyStatus === "REVIEW_RECOMMENDED"
+                    ? "bg-amber-500"
+                    : "bg-emerald-500"
+                }`}
+              />
+              <h3 className="font-bold text-sm text-foreground">Safety Intelligence & Trends</h3>
             </div>
             <button
               onClick={() => onNavigateTab("safety_events")}
@@ -429,6 +462,61 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
               All Signals
             </button>
           </div>
+
+          {safetySummary && (
+            <div className="p-3 rounded-xl border border-border bg-muted/15 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-muted-foreground">Overall Status</span>
+                <span
+                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    safetySummary.overallSafetyStatus === "ATTENTION_NEEDED"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : safetySummary.overallSafetyStatus === "REVIEW_RECOMMENDED"
+                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}
+                >
+                  {safetySummary.overallSafetyStatus === "ATTENTION_NEEDED"
+                    ? "Attention Needed"
+                    : safetySummary.overallSafetyStatus === "REVIEW_RECOMMENDED"
+                    ? "Review Recommended"
+                    : "All Clear"}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 rounded-lg bg-white border border-border/70">
+                  <div className="font-black text-foreground">{Number(safetySummary.eventsRequiringReviewCount ?? 0)}</div>
+                  <div className="text-[10px] text-muted-foreground">Needs Review</div>
+                </div>
+                <div className="p-2 rounded-lg bg-white border border-border/70">
+                  <div className="font-black text-emerald-700">{Number(safetySummary.resolvedEventsCount ?? 0)}</div>
+                  <div className="text-[10px] text-muted-foreground">Resolved</div>
+                </div>
+                <div className="p-2 rounded-lg bg-white border border-border/70">
+                  <div className="font-black text-amber-700">{Number(safetySummary.connectionSafetyAlertsCount ?? 0)}</div>
+                  <div className="text-[10px] text-muted-foreground">Conn. Alerts</div>
+                </div>
+              </div>
+              {safetySummary.trendSummary && (
+                <div className="text-[11px] text-muted-foreground flex items-center justify-between">
+                  <span>7-Day Safety Trend: <strong className="text-foreground capitalize">{safetySummary.trendSummary.direction}</strong></span>
+                  <span>{safetySummary.trendSummary.current7d} this wk · {safetySummary.trendSummary.previous7d} prev wk</span>
+                </div>
+              )}
+              {Array.isArray(safetySummary.riskCategories) && safetySummary.riskCategories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {safetySummary.riskCategories.slice(0, 4).map((cat: any) => (
+                    <span
+                      key={cat.category}
+                      className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-border text-foreground"
+                    >
+                      {cat.category} ({cat.count})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {highPriorityEvent ? (
             <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/30 space-y-3">
@@ -541,12 +629,12 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
           )}
 
           {/* Quick Circle Status */}
-          <div className="p-3 bg-muted/40 rounded-xl text-xs text-muted-foreground flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              SafeSphere Verified Circle roster synchronized
+          <div className="p-3 bg-muted/40 rounded-xl text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 min-w-0">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>SafeSphere Verified Circle roster synchronized</span>
             </span>
-            <span className="font-semibold text-foreground">Active Circle</span>
+            <span className="font-semibold text-foreground whitespace-nowrap shrink-0">Active Circle</span>
           </div>
         </div>
       </div>

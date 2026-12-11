@@ -51,7 +51,9 @@ try {
         validateIdentifierId($clientSessionKey, 'clientSessionKey');
     }
 
-    $pdo->beginTransaction();
+    for ($txAttempt = 1; $txAttempt <= 3; $txAttempt++) {
+        try {
+            $pdo->beginTransaction();
 
     // Auto-close abandoned active sessions whose heartbeat went quiet (> 5 minutes)
     closeStaleScreenTimeSessions($pdo, $childId, 300, $guardianId);
@@ -231,6 +233,19 @@ try {
         ],
         'todaySummary' => $summary,
     ]);
+        } catch (PDOException $txEx) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $sqlState = (string)$txEx->getCode();
+            $driverCode = (int)($txEx->errorInfo[1] ?? 0);
+            if (($sqlState === '40001' || $driverCode === 1213) && $txAttempt < 3) {
+                usleep(25000 * $txAttempt);
+                continue;
+            }
+            throw $txEx;
+        }
+    }
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();

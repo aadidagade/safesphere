@@ -168,11 +168,11 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-3xl bg-white border-border shadow-2xl">
-        <DialogHeader className="text-left pb-1 border-b border-border">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-pink-500 text-white flex items-center justify-center shadow-xs">
+      <DialogContent className="sm:max-w-2xl max-h-[calc(100dvh-2rem)] p-0 rounded-3xl bg-white border-border shadow-2xl flex flex-col overflow-hidden gap-0">
+        <DialogHeader className="text-left px-5 sm:px-6 pt-5 pb-3.5 pr-12 border-b border-border shrink-0 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-pink-500 text-white flex items-center justify-center shadow-xs shrink-0">
                 <Sparkles className="w-4 h-4 fill-white/20" />
               </div>
               <div>
@@ -186,36 +186,37 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
             </div>
 
             {/* Mode Toggle */}
-            <div className="flex items-center gap-1 p-1 bg-muted/60 rounded-xl border border-border">
+            <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-muted/60 rounded-xl border border-border self-start sm:self-auto w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMode("text")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                   mode === "text"
                     ? "bg-white text-primary shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Type className="w-3.5 h-3.5" />
+                <Type className="w-3.5 h-3.5 shrink-0" />
                 <span>Text Note</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode("photo")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                   mode === "photo"
                     ? "bg-white text-primary shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <ImageIcon className="w-3.5 h-3.5" />
+                <ImageIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>Photo / Diagram</span>
               </button>
             </div>
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 pt-3">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
             {/* Left Column: Form Controls */}
             <div className="md:col-span-7 space-y-4">
@@ -446,8 +447,9 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
               </div>
             </div>
           </div>
+          </div>
 
-          <DialogFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border">
+          <DialogFooter className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-6 py-3.5 border-t border-border bg-white shrink-0">
             <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 self-start sm:self-auto">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>SafeSphere Protected · No external contact</span>

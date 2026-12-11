@@ -16,6 +16,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import { AsyncStatusBanner } from "@/components/ui/AsyncStatusBanner";
 import { useSocialState, EmergencyContact } from "@/contexts/SocialStateContext";
 import { toast } from "sonner";
@@ -322,19 +329,19 @@ export function GuardianEmergencyContacts() {
           </div>
         </div>
       ) : (
-        <div className="bg-white border border-border rounded-2xl p-5 shadow-2xs flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="text-sm font-bold text-foreground">Emergency Hotline Standby</div>
               <div className="text-xs text-muted-foreground">
                 No active distress signals. Child's device is in normal communication mode.
               </div>
             </div>
           </div>
-          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 whitespace-nowrap shrink-0 self-start sm:self-auto">
             Armed & Ready
           </span>
         </div>
@@ -398,15 +405,19 @@ export function GuardianEmergencyContacts() {
                   onChange={e => setContactPriority(Math.max(1, Number(e.target.value) || 1))}
                   className="h-9 text-xs bg-white w-20"
                 />
-                <select
+                <Select
                   value={contactChannel}
-                  onChange={e => setContactChannel(e.target.value as any)}
-                  className="h-9 flex-1 rounded-md border border-border bg-white px-2 text-xs"
+                  onValueChange={val => setContactChannel(val as any)}
                 >
-                  <option value="sms">SMS (Simulated)</option>
-                  <option value="email">Email (Simulated)</option>
-                  <option value="push">Push (Simulated)</option>
-                </select>
+                  <SelectTrigger className="flex-1 h-9 rounded-md bg-white text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sms">SMS (Simulated)</SelectItem>
+                    <SelectItem value="email">Email (Simulated)</SelectItem>
+                    <SelectItem value="push">Push (Simulated)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <label className="flex items-center gap-2 text-xs font-semibold text-foreground px-2 cursor-pointer">
                 <input
@@ -468,15 +479,19 @@ export function GuardianEmergencyContacts() {
                           onChange={e => setEditPriority(Math.max(1, Number(e.target.value) || 1))}
                           className="h-8 text-xs w-16"
                         />
-                        <select
+                        <Select
                           value={editChannel}
-                          onChange={e => setEditChannel(e.target.value as any)}
-                          className="h-8 flex-1 rounded-md border border-border bg-white px-2 text-xs"
+                          onValueChange={val => setEditChannel(val as any)}
                         >
-                          <option value="sms">SMS (Sim)</option>
-                          <option value="email">Email (Sim)</option>
-                          <option value="push">Push (Sim)</option>
-                        </select>
+                          <SelectTrigger size="sm" className="flex-1 rounded-md bg-white text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="sms">SMS (Sim)</SelectItem>
+                            <SelectItem value="email">Email (Sim)</SelectItem>
+                            <SelectItem value="push">Push (Sim)</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer">
                         <input
@@ -560,8 +575,8 @@ export function GuardianEmergencyContacts() {
       </div>
 
       {/* SOS Request History */}
-      <div className="bg-white border border-border rounded-2xl p-5 shadow-2xs space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <h3 className="font-bold text-sm text-foreground">SOS Request History ({sosHistory.length})</h3>
           <span className="text-[11px] text-muted-foreground">Persistent audit trail for linked children</span>
         </div>

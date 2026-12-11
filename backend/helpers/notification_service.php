@@ -205,14 +205,21 @@ class NotificationDispatcher
     /** @var array<string, NotificationChannelAdapter> */
     private array $adapters = [];
 
+    public static function isRealDeliveryEnabled(): bool
+    {
+        $appEnv = strtolower(trim((string)envValue('APP_ENV', 'development')));
+        $rawReal = strtolower(trim((string)envValue('NOTIFICATIONS_REAL_DELIVERY', 'false')));
+        return $appEnv === 'production' && in_array($rawReal, ['1', 'true', 'yes', 'on'], true);
+    }
+
     public function __construct(PDO $pdo, array $customAdapters = [])
     {
         $this->pdo = $pdo;
         $defaults = [
             new InAppNotificationAdapter($pdo),
-            new MockSmsNotificationAdapter(),
-            new MockEmailNotificationAdapter(),
-            new MockPushNotificationAdapter(),
+            new IndiaSmsNotificationAdapter(),
+            new TransactionalEmailAdapter(),
+            new WebPushNotificationAdapter($pdo),
         ];
         foreach (array_merge($defaults, $customAdapters) as $adapter) {
             if ($adapter instanceof NotificationChannelAdapter) {
@@ -452,4 +459,172 @@ class NotificationDispatcher
             'logs' => $retriedLogs,
         ];
     }
+
+    /**
+     * Phase 22: Dispatch notification with idempotency, preference separation, and persistent delivery logging.
+     * Emergency ('sos') notifications bypass ordinary digest/push suppression unless explicitly blocked.
+     *
+     * @param array<string, mixed> $payload
+     * @param array<int, string> $channels
+     * @return array<string, array<string, mixed>>
+     */
+    public function dispatchWithReliability(
+        array $payload,
+        array $channels = ['in_app'],
+        ?string $idempotencyKey = null
+    ): array {
+        $notifType = (string)($payload['type'] ?? 'general');
+        $isEmergency = ($notifType === 'sos' || !empty($payload['isEmergency']));
+        $recipientId = isset($payload['recipientId']) ? (string)$payload['recipientId'] : null;
+
+        // Check ordinary notification preferences for non-emergency alerts
+        $prefs = null;
+        if (!$isEmergency && $recipientId !== null && $recipientId !== '' && function_exists('getGuardianPreferencesDto')) {
+            try {
+                $prefs = getGuardianPreferencesDto($this->pdo, $recipientId);
+            } catch (Throwable $ignore) {
+            }
+        }
+
+        $results = [];
+        foreach ($channels as $chRaw) {
+            $ch = strtolower(trim((string)$chRaw));
+            $chanIdem = ($idempotencyKey !== null && trim($idempotencyKey) !== '')
+                ? substr(trim($idempotencyKey) . ":{$ch}", 0, 128)
+                : null;
+
+            if ($chanIdem !== null) {
+                $dup = $this->pdo->prepare("SELECT * FROM `notification_delivery_logs` WHERE `idempotency_key` = ? LIMIT 1");
+                $dup->execute([$chanIdem]);
+                $existing = $dup->fetch(PDO::FETCH_ASSOC);
+                if ($existing) {
+                    $results[$ch] = [
+                        'ok' => in_array($existing['status'], ['sent', 'accepted', 'simulated'], true),
+                        'duplicate' => true,
+                        'status' => (string)$existing['status'],
+                        'provider' => (string)$existing['provider'],
+                        'isSimulated' => (bool)$existing['is_simulated'],
+                        'providerMessageId' => $existing['provider_message_id'],
+                        'errorCode' => $existing['error_code'],
+                        'errorMessage' => $existing['error_message'],
+                    ];
+                    continue;
+                }
+            }
+
+            // Ordinary preference gate (never suppresses emergency SOS!)
+            if (!$isEmergency && is_array($prefs)) {
+                if ($ch === 'push' && empty($prefs['pushAlertsEnabled'])) {
+                    $res = [
+                        'ok' => true,
+                        'status' => 'suppressed',
+                        'provider' => 'preference_policy',
+                        'isSimulated' => true,
+                        'providerMessageId' => null,
+                        'errorCode' => 'PREFERENCE_DISABLED',
+                        'errorMessage' => 'Ordinary push alert suppressed by user preference.',
+                    ];
+                    $this->logDelivery($chanIdem, $recipientId, $ch, $notifType, (string)($payload['destination'] ?? ''), $res);
+                    $results[$ch] = $res;
+                    continue;
+                }
+            }
+
+            $adapter = $this->getAdapter($ch);
+            $res = $adapter
+                ? $adapter->send($payload)
+                : [
+                    'ok' => false,
+                    'status' => 'failed',
+                    'provider' => 'unconfigured_adapter',
+                    'isSimulated' => true,
+                    'providerMessageId' => null,
+                    'errorCode' => 'ADAPTER_NOT_FOUND',
+                    'errorMessage' => "Unsupported delivery channel: {$ch}",
+                ];
+
+            $this->logDelivery($chanIdem, $recipientId, $ch, $notifType, (string)($payload['destination'] ?? ''), $res);
+            $results[$ch] = $res;
+        }
+
+        return $results;
+    }
+
+    private function logDelivery(
+        ?string $idempotencyKey,
+        ?string $userId,
+        string $channel,
+        string $notifType,
+        string $destination,
+        array $res
+    ): void {
+        $masked = $destination !== '' ? substr($destination, 0, 3) . '***' . substr($destination, -3) : null;
+        try {
+            $this->pdo->prepare("
+                INSERT INTO `notification_delivery_logs`
+                (`id`, `idempotency_key`, `user_id`, `channel`, `provider`, `notification_type`,
+                 `destination_masked`, `is_simulated`, `status`, `attempt_count`, `provider_message_id`, `error_code`, `error_message`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+            ")->execute([
+                'ndl_' . bin2hex(random_bytes(8)),
+                $idempotencyKey,
+                $userId,
+                $channel,
+                substr((string)($res['provider'] ?? 'unknown'), 0, 64),
+                substr($notifType, 0, 64),
+                $masked !== null ? substr($masked, 0, 150) : null,
+                !empty($res['isSimulated']) ? 1 : 0,
+                (string)($res['status'] ?? 'failed'),
+                $res['providerMessageId'] ?? null,
+                $res['errorCode'] ?? null,
+                isset($res['errorMessage']) ? substr((string)$res['errorMessage'], 0, 255) : null,
+            ]);
+        } catch (Throwable $ignore) {
+        }
+    }
+
+    public static function createVerificationToken(
+        PDO $pdo,
+        string $userId,
+        string $purpose,
+        int $ttlMinutes = 30
+    ): string {
+        $plaintext = bin2hex(random_bytes(24));
+        $hash = hash('sha256', $plaintext);
+        $id = 'vtk_' . bin2hex(random_bytes(8));
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + (max(1, $ttlMinutes) * 60));
+
+        $pdo->prepare("
+            INSERT INTO `verification_tokens` (`id`, `user_id`, `purpose`, `token_hash`, `expires_at`)
+            VALUES (?, ?, ?, ?, ?)
+        ")->execute([$id, $userId, $purpose, $hash, $expiresAt]);
+
+        return $plaintext;
+    }
+
+    public static function consumeVerificationToken(PDO $pdo, string $plaintextToken, string $purpose): ?array
+    {
+        $clean = trim($plaintextToken);
+        if ($clean === '') {
+            return null;
+        }
+        $hash = hash('sha256', $clean);
+        $stmt = $pdo->prepare("
+            SELECT *
+            FROM `verification_tokens`
+            WHERE `token_hash` = ? AND `purpose` = ? AND `used_at` IS NULL AND `expires_at` > UTC_TIMESTAMP()
+            LIMIT 1
+        ");
+        $stmt->execute([$hash, $purpose]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        $pdo->prepare("UPDATE `verification_tokens` SET `used_at` = UTC_TIMESTAMP() WHERE `id` = ?")
+            ->execute([(string)$row['id']]);
+        return $row;
+    }
 }
+
+require_once __DIR__ . '/notification_providers.php';

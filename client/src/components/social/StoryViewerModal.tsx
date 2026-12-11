@@ -114,17 +114,19 @@ export function StoryViewerModal({
 
     const interval = setInterval(() => {
       setProgress(prev => {
-        const next = prev + (TICK_INTERVAL_MS / STORY_DURATION_MS) * 100;
-        if (next >= 100) {
-          handleNext();
-          return 0;
-        }
-        return next;
+        if (prev >= 100) return prev;
+        return Math.min(100, prev + (TICK_INTERVAL_MS / STORY_DURATION_MS) * 100);
       });
     }, TICK_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [isOpen, isPaused, activeStoryIndex, activeItemIndex, currentItem, stories]);
+  }, [isOpen, isPaused, reportStoryOpen, activeStoryIndex, activeItemIndex, currentItem, stories]);
+
+  // Advance slide cleanly in commit phase instead of inside setProgress updater
+  useEffect(() => {
+    if (!isOpen || progress < 100) return;
+    handleNext();
+  }, [isOpen, progress]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -176,7 +178,12 @@ export function StoryViewerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200 select-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Story viewer"
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200 select-none"
+    >
       {/* Background click to close */}
       <div className="absolute inset-0" onClick={onClose} />
 

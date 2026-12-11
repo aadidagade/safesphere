@@ -33,15 +33,15 @@ export function AuthPage() {
       </header>
 
       {/* Main Hero & Auth Container */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-14">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 lg:py-10 flex flex-col-reverse lg:flex-row items-center justify-center gap-8 lg:gap-12">
         {/* Left Column: Brand Hero & Value Proposition */}
-        <div className="flex-1 max-w-xl space-y-6 text-left">
+        <div className="flex-1 w-full max-w-xl space-y-5 text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-primary text-xs font-bold">
-            <ShieldCheck className="w-4 h-4 text-primary" />
+            <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
             <span>Child Safety By Design · Privacy-First Architecture</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-[1.15]">
+          <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-foreground leading-[1.15]">
             A vibrant social world for every child,{" "}
             <span className="text-primary">anchored in safety.</span>
           </h1>
@@ -51,7 +51,7 @@ export function AuthPage() {
           </p>
 
           {/* Key Value Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="p-3.5 rounded-2xl bg-white border border-border shadow-2xs space-y-1.5">
               <div className="w-7 h-7 rounded-lg bg-indigo-50 text-primary flex items-center justify-center">
                 <Users className="w-4 h-4" />
@@ -94,46 +94,44 @@ export function AuthPage() {
           </div>
         </div>
 
-        {/* Right Column: Auth Card */}
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-3xl border border-border shadow-lg p-6 sm:p-8 space-y-6">
-            {/* Tab Switcher */}
-            <div className="flex items-center justify-between border-b border-border pb-4 gap-2">
-              <div>
-                <h2 className="text-lg font-black text-foreground">
-                  {activeAuthTab === "signin" ? "Welcome Back" : "Guardian Sign Up"}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {activeAuthTab === "signin"
-                    ? "Log in to your child or guardian account"
-                    : "Register parent/guardian to set up a family circle"}
-                </p>
-              </div>
+        {/* Right Column: Auth Card (First on mobile) */}
+        <div className="w-full max-w-md shrink-0">
+          <div className="bg-white rounded-3xl border border-border shadow-lg p-5 sm:p-7 space-y-5">
+            {/* Full-width Tab Switcher */}
+            <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border">
+              <button
+                type="button"
+                onClick={() => setActiveAuthTab("signin")}
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                  activeAuthTab === "signin"
+                    ? "bg-white text-primary shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAuthTab("signup")}
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                  activeAuthTab === "signup"
+                    ? "bg-white text-primary shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Register Guardian
+              </button>
+            </div>
 
-              <div className="flex p-1 bg-muted/60 rounded-xl border border-border shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveAuthTab("signin")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                    activeAuthTab === "signin"
-                      ? "bg-white text-primary shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveAuthTab("signup")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                    activeAuthTab === "signup"
-                      ? "bg-white text-primary shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Register Guardian
-                </button>
-              </div>
+            <div className="border-b border-border pb-3.5">
+              <h2 className="text-lg font-black text-foreground">
+                {activeAuthTab === "signin" ? "Welcome Back" : "Guardian Sign Up"}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {activeAuthTab === "signin"
+                  ? "Log in to your child or guardian account"
+                  : "Register parent/guardian to set up a family circle"}
+              </p>
             </div>
 
             {/* Active Form */}

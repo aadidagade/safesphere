@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Image, FileText, Upload, Sparkles, X, UserCheck, Paperclip } from "lucide-react";
+import { Image, FileText, Upload, Sparkles, X, Paperclip } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ const TOPIC_TAGS = [
 
 const PRESET_ATTACHMENTS: { title: string; file: FileAttachment }[] = [
   {
-    title: "Geometry Proofs Notes",
+    title: "Geometry Proofs",
     file: {
       name: "Geometry Circle Theorems.pdf",
       size: "1.4 MB",
@@ -43,7 +43,7 @@ const PRESET_ATTACHMENTS: { title: string; file: FileAttachment }[] = [
     }
   },
   {
-    title: "Physics Circuit Diagram",
+    title: "Physics Circuit",
     file: {
       name: "Ohm's Law Circuit Diagram.png",
       size: "2.3 MB",
@@ -52,7 +52,7 @@ const PRESET_ATTACHMENTS: { title: string; file: FileAttachment }[] = [
     }
   },
   {
-    title: "Macbeth Act III Notes",
+    title: "Macbeth Notes",
     file: {
       name: "Macbeth Themes & Analysis.docx",
       size: "820 KB",
@@ -62,19 +62,11 @@ const PRESET_ATTACHMENTS: { title: string; file: FileAttachment }[] = [
   }
 ];
 
-const CLASSMATE_PRESETS = [
-  { name: "Maya Sharma", username: "maya_s", initials: "MS", avatarColor: "bg-fuchsia-600" },
-  { name: "Aarav Patel", username: "aarav_p", initials: "AP", avatarColor: "bg-emerald-600" },
-  { name: "Sara Khan", username: "sara_k", initials: "SK", avatarColor: "bg-amber-600" }
-];
-
 export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostModalProps) {
   const { currentUser } = useSocialState();
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedAttachment, setSelectedAttachment] = useState<FileAttachment | undefined>(undefined);
-  const [postAsClassmate, setPostAsClassmate] = useState(false);
-  const [selectedClassmate, setSelectedClassmate] = useState(CLASSMATE_PRESETS[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,34 +113,27 @@ export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostMod
         ? `[${selectedTag}] ${content.trim()}`
         : content.trim();
 
-      onSubmitPost(
-        finalContent,
-        selectedAttachment,
-        postAsClassmate ? selectedClassmate : undefined
-      );
+      onSubmitPost(finalContent, selectedAttachment);
 
       // Reset form
       setContent("");
       setSelectedTag(null);
       setSelectedAttachment(undefined);
-      setPostAsClassmate(false);
       onClose();
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const authorDisplay = postAsClassmate ? selectedClassmate : currentUser;
+  const authorDisplay = currentUser;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg p-6 rounded-3xl bg-white border-border shadow-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-extrabold text-foreground flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" />
-              Create Post or Share Creation
-            </span>
+      <DialogContent className="sm:max-w-xl p-0 rounded-3xl bg-white border-border shadow-2xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden gap-0">
+        <DialogHeader className="text-left px-5 sm:px-6 pt-5 pb-3.5 pr-12 border-b border-border shrink-0">
+          <DialogTitle className="text-lg sm:text-xl font-extrabold text-foreground flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary shrink-0" />
+            <span>Create Post or Share Creation</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -161,7 +146,8 @@ export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostMod
           className="hidden"
         />
 
-        <form onSubmit={handlePost} className="space-y-4 pt-1">
+        <form onSubmit={handlePost} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
           {/* Active Author Banner */}
           <div className="flex items-center justify-between p-2.5 rounded-2xl bg-muted/40 border border-border/80">
             <div className="flex items-center gap-2.5">
@@ -173,11 +159,6 @@ export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostMod
               <div>
                 <div className="text-xs font-bold text-foreground">
                   {authorDisplay.name || "Child"}
-                  {postAsClassmate && (
-                    <span className="ml-1.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-medium">
-                      Simulated Friend
-                    </span>
-                  )}
                 </div>
                 <div className="text-[10px] text-muted-foreground">
                   Posting to SafeSphere Circle · Visible to verified friends
@@ -290,10 +271,10 @@ export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostMod
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-foreground truncate">
+                    <div className="text-[11px] font-bold text-foreground leading-tight line-clamp-2">
                       {item.title}
                     </div>
-                    <div className="text-[9px] text-muted-foreground truncate">
+                    <div className="text-[9px] text-muted-foreground truncate mt-0.5">
                       {item.file.type.toUpperCase()} · {item.file.size}
                     </div>
                   </div>
@@ -302,43 +283,9 @@ export function CreatePostModal({ isOpen, onClose, onSubmitPost }: CreatePostMod
             </div>
           </div>
 
-          {/* Multi-User Testing Option: Post as Classmate */}
-          <div className="p-3 rounded-2xl bg-muted/40 border border-border/80 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-primary" />
-                Simulate Friend Post
-              </span>
-              <input
-                type="checkbox"
-                id="postAsClassmate"
-                checked={postAsClassmate}
-                onChange={e => setPostAsClassmate(e.target.checked)}
-                className="w-4 h-4 rounded-md text-primary accent-primary cursor-pointer"
-              />
-            </div>
-            {postAsClassmate && (
-              <div className="grid grid-cols-3 gap-1.5 pt-1">
-                {CLASSMATE_PRESETS.map(cm => (
-                  <button
-                    key={cm.username}
-                    type="button"
-                    onClick={() => setSelectedClassmate(cm)}
-                    className={`p-1.5 rounded-xl border text-center transition-all ${
-                      selectedClassmate.username === cm.username
-                        ? "border-primary bg-white shadow-2xs font-bold text-primary"
-                        : "border-border bg-white/50 text-muted-foreground text-xs"
-                    }`}
-                  >
-                    <div className="text-xs font-semibold truncate">{cm.name}</div>
-                    <div className="text-[10px] opacity-70">@{cm.username}</div>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
-          <DialogFooter className="flex flex-row justify-end gap-2 pt-3 border-t border-border">
+          <DialogFooter className="flex flex-row justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-border bg-white shrink-0">
             <Button
               type="button"
               variant="outline"

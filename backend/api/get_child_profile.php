@@ -4,23 +4,23 @@ require_once __DIR__ . '/../config/bootstrap.php';
 
 requireMethod('GET');
 
-$rawUserId = isset($_GET['user_id']) ? trim((string)$_GET['user_id']) : '';
-$rawUsername = isset($_GET['username']) ? trim((string)$_GET['username']) : '';
-
-if ($rawUserId === '' && $rawUsername === '') {
-    sendError('Either user_id or username is required.', 400, 'VALIDATION_ERROR');
-}
-
-if ($rawUserId !== '') {
-    validateIdentifierId($rawUserId, 'user_id');
-}
-if ($rawUsername !== '') {
-    validateUsernameFormat($rawUsername);
-}
-
 try {
     $pdo = getDbConnection();
     $authUser = requireAuth($pdo);
+
+    $rawUserId = isset($_GET['user_id']) ? trim((string)$_GET['user_id']) : '';
+    $rawUsername = isset($_GET['username']) ? trim((string)$_GET['username']) : '';
+
+    if ($rawUserId === '' && $rawUsername === '') {
+        sendError('Either user_id or username is required.', 400, 'VALIDATION_ERROR');
+    }
+
+    if ($rawUserId !== '') {
+        validateIdentifierId($rawUserId, 'user_id');
+    }
+    if ($rawUsername !== '') {
+        validateUsernameFormat($rawUsername);
+    }
 
     if ($rawUserId !== '' && $rawUsername !== '') {
         $stmt = $pdo->prepare("

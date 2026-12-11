@@ -208,7 +208,7 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
   const EMOJI_LIST = ["😂", "😭", "👍", "🙌", "🔥", "✨", "📚", "💯", "👋", "🎉"];
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 sm:px-6 py-3 sm:py-6 h-[calc(100vh-8rem)] min-h-[550px]">
+    <div className="w-full max-w-5xl mx-auto px-2 sm:px-6 py-2 sm:py-4 flex flex-col h-[calc(100dvh-9rem)] md:h-[calc(100dvh-5.5rem)] min-h-[420px]">
       {/* Hidden real file input */}
       <input
         type="file"
@@ -218,21 +218,23 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
         className="hidden"
       />
 
-      <div className="mb-3">
-        <AsyncStatusBanner
-          loading={sectionStatus.chats.loading}
-          error={sectionStatus.chats.error}
-          loadingLabel="Loading conversations..."
-          onRetry={() => {
-            void retrySection("chats");
-          }}
-        />
-      </div>
+      {(sectionStatus.chats.loading || sectionStatus.chats.error) && (
+        <div className="mb-2 shrink-0">
+          <AsyncStatusBanner
+            loading={sectionStatus.chats.loading}
+            error={sectionStatus.chats.error}
+            loadingLabel="Loading conversations..."
+            onRetry={() => {
+              void retrySection("chats");
+            }}
+          />
+        </div>
+      )}
 
-      <div className="bg-white border border-border rounded-2xl shadow-2xs h-full flex overflow-hidden">
+      <div className="bg-white border border-border rounded-2xl shadow-2xs flex-1 min-h-0 flex overflow-hidden">
         {/* Left Side: Conversation List */}
         <aside
-          className={`w-full md:w-80 border-r border-border flex flex-col ${
+          className={`w-full md:w-64 lg:w-72 xl:w-80 shrink-0 min-h-0 border-r border-border flex flex-col ${
             mobileConversationOpen ? "hidden md:flex" : "flex"
           }`}
         >
@@ -339,7 +341,7 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
 
         {/* Right Side: Active Chat Window */}
         <section
-          className={`flex-1 flex flex-col bg-white ${
+          className={`flex-1 min-w-0 min-h-0 flex flex-col bg-white ${
             !mobileConversationOpen ? "hidden md:flex" : "flex"
           }`}
         >
@@ -366,18 +368,19 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
           ) : (
             <>
               {/* Chat Header */}
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-white z-10">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="px-3 sm:px-4 py-3 border-b border-border flex items-center justify-between gap-2 bg-white z-10 min-w-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                   {/* Back to chat list button on mobile */}
                   <button
                     onClick={() => setMobileConversationOpen(false)}
-                    className="md:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+                    className="md:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground shrink-0"
+                    aria-label="Back to conversations"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
 
-                  <div className="relative">
-                    <Avatar className="w-10 h-10 border border-border">
+                  <div className="relative shrink-0">
+                    <Avatar className="w-9 h-9 sm:w-10 sm:h-10 border border-border">
                       <AvatarFallback className={`${activeChat.partnerColor} text-white font-bold text-xs`}>
                         {activeChat.partnerInitials}
                       </AvatarFallback>
@@ -387,31 +390,31 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
                     )}
                   </div>
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-bold text-sm text-foreground truncate">
-                      <span>{activeChat.partnerName}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 font-bold text-sm text-foreground min-w-0">
+                      <span className="truncate">{activeChat.partnerName}</span>
                       {activeChat.verified && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded-full">
+                        <span className="hidden lg:inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                           <ShieldCheck className="w-3 h-3" />
                           Verified Friend
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-1">
+                    <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                       {isPartnerTyping ? (
                         <span className="text-primary font-bold animate-pulse flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                           typing...
                         </span>
                       ) : (
-                        <span>{activeChat.partnerStatus}</span>
+                        <span className="truncate">{activeChat.partnerStatus}</span>
                       )}
                     </div>
                   </div>
                 </div>
 
                 {/* Contextual Safety Menu & Safety Hub Triggers */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     onClick={() => setSafetyHubOpen(true)}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-primary border border-indigo-200/90 transition-all shadow-2xs font-bold text-xs group cursor-pointer"
@@ -693,7 +696,7 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
                   <span>Direct messaging with {activeChat.partnerName} is paused under family guardian policy.</span>
                 </div>
               ) : (
-                <div className="p-3 border-t border-border bg-white flex items-center gap-2">
+                <div className="p-2.5 sm:p-3 border-t border-border bg-white flex items-center gap-1.5 sm:gap-2 min-w-0">
                   {/* Attachment Dropdown */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -742,7 +745,7 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
                   </DropdownMenu>
 
                   {/* Input field */}
-                  <div className="flex-1 relative flex items-center">
+                  <div className="flex-1 min-w-0 relative flex items-center">
                     <Input
                       placeholder={`Message ${activeChat.partnerName}...`}
                       value={messageInput}
@@ -750,13 +753,14 @@ export function MessagesView({ onBackToFeed }: MessagesViewProps) {
                       onKeyDown={e => {
                         if (e.key === "Enter") handleSendMessage();
                       }}
-                      className="h-10 rounded-full border-border bg-muted/40 pr-10 pl-4 text-sm focus-visible:ring-primary"
+                      className="w-full min-w-0 h-10 rounded-full border-border bg-muted/40 pr-10 pl-3.5 text-sm focus-visible:ring-primary"
                     />
                     <button
                       type="button"
                       onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                      className="absolute right-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="absolute right-3 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                       title="Insert emoji"
+                      aria-label="Insert emoji"
                     >
                       <Smile className="w-4 h-4" />
                     </button>

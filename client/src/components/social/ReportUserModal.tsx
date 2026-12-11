@@ -115,8 +115,8 @@ export function ReportUserModal({
       <DialogContent className="sm:max-w-md p-6 rounded-2xl bg-white border-border shadow-xl">
         {!isSubmitted ? (
           <form onSubmit={handleSubmit} className="space-y-5">
-            <DialogHeader className="text-left space-y-1">
-              <div className="flex items-center justify-between gap-2 mb-2">
+            <DialogHeader className="text-left space-y-1 pr-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Flag className="w-5 h-5" />
                 </div>

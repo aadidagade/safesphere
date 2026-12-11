@@ -7,6 +7,13 @@ import {
   Sliders
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import { AsyncStatusBanner } from "@/components/ui/AsyncStatusBanner";
 import { useSocialState } from "@/contexts/SocialStateContext";
 
@@ -86,20 +93,26 @@ export function GuardianScreenTime() {
 
         <div className="flex flex-wrap items-center gap-2">
           {registeredChildren.length > 1 && (
-            <select
+            <Select
               value={screenTimeData?.childId || selectedGuardianChildId || registeredChildren[0]?.id || ""}
-              onChange={e => {
-                void loadScreenTimeForChild(e.target.value || undefined);
+              onValueChange={val => {
+                void loadScreenTimeForChild(val || undefined);
               }}
-              aria-label="Select child for screen-time breakdown"
-              className="h-9 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground"
             >
-              {registeredChildren.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name} (@{c.username})
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="Select child for screen-time breakdown"
+                className="rounded-xl bg-white text-xs font-semibold text-foreground min-w-[160px]"
+              >
+                <SelectValue placeholder="Select child" />
+              </SelectTrigger>
+              <SelectContent>
+                {registeredChildren.map(c => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name} (@{c.username})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           <span
             className={`text-xs font-semibold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 ${
@@ -265,7 +278,7 @@ export function GuardianScreenTime() {
               className="w-full p-1.5 border border-border rounded-lg text-xs"
             />
             <div className="text-[11px] text-muted-foreground">
-              Direct chats pause automatically at curfew until 7:00 AM next morning.
+              Evening wind-down target recorded in guardian boundaries and daily screen-time reports.
             </div>
           </div>
         </div>

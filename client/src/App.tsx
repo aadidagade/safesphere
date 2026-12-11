@@ -29,7 +29,7 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <SocialStateProvider>
           <TooltipProvider>
-            <Toaster />
+            <Toaster position="top-right" />
             <Router />
           </TooltipProvider>
         </SocialStateProvider>

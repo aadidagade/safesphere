@@ -47,7 +47,15 @@ function applyCorsAndSecurityHeaders(): void {
     header('Content-Type: application/json; charset=UTF-8');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     header('Cache-Control: no-store, no-cache, must-revalidate, private');
+
+    $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+    if ($isHttps || envValue('APP_ENV', 'development') === 'production') {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
 
     $origin = isset($_SERVER['HTTP_ORIGIN']) ? trim((string)$_SERVER['HTTP_ORIGIN']) : '';
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));

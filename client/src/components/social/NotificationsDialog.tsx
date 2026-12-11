@@ -86,28 +86,16 @@ export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProp
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-6 rounded-2xl bg-white border-border shadow-xl">
-        <DialogHeader className="flex flex-row items-center justify-between pb-2 border-b border-border">
-          <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
-            <Bell className="w-5 h-5 text-primary" />
-            Notifications
+        <DialogHeader className="pb-3 border-b border-border pr-8 text-left">
+          <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2 flex-wrap">
+            <Bell className="w-5 h-5 text-primary shrink-0" />
+            <span>Notifications</span>
             {unreadNotificationsCount > 0 && (
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                 {unreadNotificationsCount} unread
               </span>
             )}
           </DialogTitle>
-          {filter !== "archived" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isMarking || unreadNotificationsCount === 0}
-              onClick={() => void handleMarkAllRead()}
-              className="text-xs text-primary hover:text-primary/90 hover:bg-accent flex items-center gap-1 font-semibold h-8 px-2"
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
-              {isMarking ? "Updating..." : "Mark all read"}
-            </Button>
-          )}
         </DialogHeader>
 
         <AsyncStatusBanner
@@ -119,26 +107,41 @@ export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProp
           }}
         />
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2 pt-2">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "social", label: "Social" },
-              { id: "safety", label: "Safety & Alerts" },
-              { id: "archived", label: "Archived" }
-            ] as const
-          ).map(pill => (
-            <button
-              key={pill.id}
-              onClick={() => setFilter(pill.id)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                filter === pill.id ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+        {/* Filter Pills & Mark All Read */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "social", label: "Social" },
+                { id: "safety", label: "Safety & Alerts" },
+                { id: "archived", label: "Archived" }
+              ] as const
+            ).map(pill => (
+              <button
+                key={pill.id}
+                onClick={() => setFilter(pill.id)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                  filter === pill.id ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          {filter !== "archived" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isMarking || unreadNotificationsCount === 0}
+              onClick={() => void handleMarkAllRead()}
+              className="text-xs text-primary hover:text-primary/90 hover:bg-accent flex items-center gap-1 font-semibold h-7 px-2 shrink-0"
             >
-              {pill.label}
-            </button>
-          ))}
+              <CheckCheck className="w-3.5 h-3.5" />
+              {isMarking ? "Updating..." : "Mark all read"}
+            </Button>
+          )}
         </div>
 
         {/* Notification List */}

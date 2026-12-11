@@ -38,16 +38,27 @@ Child sends message (POST /api/send_message.php)
 
 ---
 
-## 2. Privacy & Data Minimization Guardrails
+## 2. Privacy, Context Limits & Incremental Cost Controls
 
-1. **No Complete Conversations in Safety Records**:
+1. **Bounded Context Windows (Phase 14)**:
+   - `ContextBuilderService` retrieves ONLY the target conversation (`WHERE chat_id = ?`), never unrelated conversations or complete chat histories.
+   - Window size defaults to `SAFETY_ANALYSIS_CONTEXT_LIMIT=6` (hard-capped at `MAX_WINDOW_LIMIT = 10` messages), and each excerpt is capped at `200` characters.
+2. **Pseudonymization & Redaction**:
+   - Participants are represented to DeepSeek strictly via deterministic per-conversation pseudonymous IDs (`p_child_<hash>`, `p_peer_<hash>`) and communication direction (`child_to_peer` vs `peer_to_child`).
+   - Real names, email addresses (`[redacted-email]`), phone numbers (`[redacted-phone]`), long digit sequences (`[redacted-digits]`), and street/home addresses (`[redacted-address]`) are redacted before prompt construction.
+   - Attachments and images are never transmitted to DeepSeek (only boolean `hasAttachment` metadata).
+3. **Incremental Analysis & Processing Cost Optimization**:
+   - Routine conversations can be gated by `SAFETY_ANALYSIS_BATCH_SIZE` (default `3` messages) and `SAFETY_ANALYSIS_COOLDOWN_SECONDS` (default `60`s) via `MessageAnalysisService::checkIncrementalSchedule()`.
+   - Risk cues (`preScreening` or multi-message contextual indicators such as `refusalThenPressure` or repeated secrecy cues) trigger immediate `event_triggered` high-priority analysis, bypassing routine cooldowns.
+   - Token usage (`input_tokens`, `output_tokens`, `total_tokens`), latency, and optional `estimated_cost_usd` are tracked in `safety_analysis_usage_logs` with zero prompt/response retention.
+4. **No Complete Conversations in Safety Records**:
    - `safety_analysis_jobs` stores only `content_type`, `content_id`, and a SHA-256 `content_hash`.
-   - `safety_analysis_results` stores normalized `risk_category`, `severity`, `confidence_score`, `signal_references`, and a concise `explanation`.
+   - `safety_analysis_results` stores normalized `risk_category`, `severity`, `confidence_score`, `risk_score`, `signal_references`, `signals_json`, and a concise `explanation`.
    - `safety_events` receives a high-level advisory summary (`detail`), minimal evidence references, and **never** embeds conversation transcripts.
-2. **Guardian Access Boundaries**:
+5. **Guardian Access Boundaries**:
    - `access_permissions` (`guardian` / `private_messages` / `read`) remains `is_allowed = 0`.
    - Guardians review high-level alerts in `GuardianSafetyEvents` (`status = open → reviewed → resolved`) and never gain arbitrary read access to child chats.
-3. **Human Review Required**:
+6. **Human Review Required**:
    - Normalized analysis outputs cannot automatically restrict, block, or suspend a child. Every escalated safety event stays in `open` state for guardian human review.
 
 ---

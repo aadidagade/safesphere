@@ -139,9 +139,10 @@ export function SignUpForm({ onSwitchToSignIn }: SignUpFormProps) {
             id="guardian-pass"
             type="password"
             required
+            minLength={8}
             value={guardianPassword}
             onChange={e => setGuardianPassword(e.target.value)}
-            placeholder="Minimum 6 characters"
+            placeholder="Minimum 8 characters"
             className="h-10 text-sm rounded-xl bg-white border-border"
           />
         </div>

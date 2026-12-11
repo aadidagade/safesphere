@@ -215,13 +215,13 @@ export function ChildHomeFeed({
 
               {/* 3. Helpful Prompt if no classmate stories */}
               {classmateStories.length === 0 && (
-                <div className="flex items-center gap-3 pl-2 py-1 pr-4 border-l border-border/80 my-auto text-left">
-                  <div className="hidden sm:block">
+                <div className="flex flex-1 min-w-0 items-center justify-between gap-3 pl-3 py-1 pr-1 border-l border-border/80 my-auto text-left">
+                  <div className="hidden sm:block min-w-0">
                     <div className="text-xs font-bold text-foreground flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-primary" />
-                      Friends' Stories
+                      <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>Friends' Stories</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground max-w-[240px] truncate">
+                    <div className="text-[11px] text-muted-foreground leading-snug max-w-xs">
                       Share daily updates, hobbies, drawings, or thoughts with your safe circle.
                     </div>
                   </div>
@@ -241,21 +241,22 @@ export function ChildHomeFeed({
           </div>
 
           {/* Create Post Prompt Card */}
-          <div className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex items-center gap-3">
-            <Avatar className="w-10 h-10 border border-border">
+          <div className="bg-white border border-border rounded-2xl p-3.5 sm:p-4 shadow-2xs flex items-center gap-2.5 sm:gap-3">
+            <Avatar className="w-9 h-9 sm:w-10 sm:h-10 border border-border shrink-0">
               <AvatarFallback className={`${currentUser.avatarColor} text-white font-bold text-xs`}>
                 {currentUser.initials}
               </AvatarFallback>
             </Avatar>
             <button
               onClick={triggerCreatePost}
-              className="flex-1 text-left px-4 py-2.5 bg-muted/60 hover:bg-muted rounded-full text-sm text-muted-foreground transition-colors cursor-pointer"
+              className="flex-1 min-w-0 text-left px-3.5 sm:px-4 py-2.5 bg-muted/60 hover:bg-muted rounded-2xl sm:rounded-full text-xs sm:text-sm text-muted-foreground transition-colors cursor-pointer leading-snug"
             >
-              Share an update, drawing, or hobby project with your circle...
+              <span className="sm:hidden">Share an update or project...</span>
+              <span className="hidden sm:inline">Share an update, drawing, or hobby project with your circle...</span>
             </button>
             <Button
               onClick={triggerCreatePost}
-              className="rounded-full bg-primary hover:bg-primary/90 text-white font-medium text-xs px-4 h-9 shrink-0 cursor-pointer"
+              className="rounded-full bg-primary hover:bg-primary/90 text-white font-medium text-xs px-3.5 sm:px-4 h-9 shrink-0 cursor-pointer"
             >
               Create
             </Button>

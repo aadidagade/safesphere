@@ -6,12 +6,21 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     exit();
 }
 
+function &getSafeSphereEnvCache(): array {
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+    }
+    return $cache;
+}
+
 function loadSafeSphereEnv(): void {
     static $loaded = false;
     if ($loaded) {
         return;
     }
     $loaded = true;
+    $cache = &getSafeSphereEnvCache();
 
     $candidates = [
         dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env',
@@ -54,10 +63,14 @@ function loadSafeSphereEnv(): void {
                 $val = substr($val, 1, -1);
             }
 
-            // Never overwrite existing process environment variables
-            if (getenv($key) === false && !array_key_exists($key, $_ENV)) {
-                putenv("{$key}={$val}");
+            // Thread-safe storage: avoid putenv() in multi-threaded web SAPIs (e.g. Apache mpm_winnt ZTS)
+            if (!array_key_exists($key, $cache)) {
+                $cache[$key] = $val;
+            }
+            if (!array_key_exists($key, $_ENV)) {
                 $_ENV[$key] = $val;
+            }
+            if (!array_key_exists($key, $_SERVER)) {
                 $_SERVER[$key] = $val;
             }
         }
@@ -67,18 +80,31 @@ function loadSafeSphereEnv(): void {
 
 function envValue(string $key, ?string $default = null): ?string {
     loadSafeSphereEnv();
+    $cache = &getSafeSphereEnvCache();
+
+    // Real process env (CLI / Docker / systemd) takes precedence if explicitly set
+    if (PHP_SAPI === 'cli') {
+        $cliVal = getenv($key);
+        if ($cliVal !== false) {
+            return (string)$cliVal;
+        }
+    }
 
     if (array_key_exists($key, $_ENV)) {
         return (string)$_ENV[$key];
     }
 
+    if (array_key_exists($key, $_SERVER)) {
+        return (string)$_SERVER[$key];
+    }
+
+    if (array_key_exists($key, $cache)) {
+        return (string)$cache[$key];
+    }
+
     $val = getenv($key);
     if ($val !== false) {
         return (string)$val;
-    }
-
-    if (array_key_exists($key, $_SERVER)) {
-        return (string)$_SERVER[$key];
     }
 
     return $default;

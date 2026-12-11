@@ -11,8 +11,12 @@ build/
 .env
 .env.*
 !.env.example
+!.env.*.example
 backend/.env
 backend/.env.*
+
+# Scratch QA scripts
+scratch/
 
 # Private uploaded file storage outside public web root
 private_storage/
