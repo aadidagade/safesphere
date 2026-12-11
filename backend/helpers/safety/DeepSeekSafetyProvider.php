@@ -317,6 +317,7 @@ class DeepSeekSafetyProvider implements SafetyProviderInterface
             'messageRef' => $safeMsgRef,
             'contextWindow' => $safeWindow,
             'contextualIndicators' => $request['contextualIndicators'] ?? null,
+            'contextualCorrelation' => $request['preScreening']['contextualCorrelation'] ?? null,
             'preScreening' => $request['preScreening'] ?? null,
             'interactionPatterns' => $request['interactionPatterns'] ?? [],
             'priorSafetyEventsCount' => count((array)($request['priorSafetyEvents'] ?? [])),

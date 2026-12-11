@@ -46,7 +46,7 @@ class SafetyEventService
         $dedupeKey = hash('sha256', $dedupeSeed);
 
         $existingStmt = $pdo->prepare("
-            SELECT `id`, `evidence_references`, `risk_score`, `confidence_score`, `incident_count`
+            SELECT `id`, `evidence_references`, `signals`, `risk_score`, `confidence_score`, `incident_count`
             FROM `safety_events`
             WHERE (`dedupe_key` = ?
                    OR (`child_id` = ? AND `related_contact_id` <=> ? AND `category` = ? AND `source_type` = 'analysis_result' AND `status` IN ('open', 'reviewed')))
@@ -64,12 +64,22 @@ class SafetyEventService
         $newRiskBand = (string)($score['riskBand'] ?? 'informational');
         $newConfidence = max(0.0, min(1.0, (float)($normalized['confidence'] ?? $normalized['confidenceScore'] ?? 0.0)));
 
+        $timelineSignals = $this->buildTimelineSignals($contextRequest);
+        $prioritySignal = !empty($eventDecision['criticalEscalationApplied'])
+            ? 'Priority: Urgent Guardian Human Review (Critical Policy)'
+            : ('Review Priority: ' . (string)($eventDecision['reviewPriority'] ?? 'standard'));
+        $freshSignals = $this->buildEventSignals($normalized, $score, $categoryLabel, $prioritySignal, $timelineSignals, $isMock);
+
         if (is_array($existingRow) && !empty($existingRow['id'])) {
             $existingId = (string)$existingRow['id'];
             $prevRefs = !empty($existingRow['evidence_references'])
                 ? (json_decode((string)$existingRow['evidence_references'], true) ?: [])
                 : [];
             $mergedRefs = array_values(array_slice(array_unique(array_merge($prevRefs, $newEvidenceRefs)), 0, 25));
+            $prevSignals = !empty($existingRow['signals'])
+                ? (json_decode((string)$existingRow['signals'], true) ?: [])
+                : [];
+            $mergedSignals = $this->mergeEventSignals($prevSignals, $freshSignals);
             $mergedScore = max((int)($existingRow['risk_score'] ?? 0), $newRiskScore);
             $mergedBand = class_exists('RiskScoringService')
                 ? (new RiskScoringService())->resolveRiskBand($mergedScore)
@@ -79,6 +89,7 @@ class SafetyEventService
             $pdo->prepare("
                 UPDATE `safety_events`
                 SET `evidence_references` = ?,
+                    `signals` = ?,
                     `risk_score` = ?,
                     `risk_band` = ?,
                     `confidence_score` = ?,
@@ -86,6 +97,7 @@ class SafetyEventService
                 WHERE `id` = ?
             ")->execute([
                 json_encode($mergedRefs, JSON_UNESCAPED_UNICODE),
+                json_encode($mergedSignals, JSON_UNESCAPED_UNICODE),
                 $mergedScore,
                 $mergedBand,
                 $mergedConf,
@@ -124,17 +136,7 @@ class SafetyEventService
                     . "). These indicators do not confirm wrongdoing; human review is required before taking any action.";
         }
 
-        $prioritySignal = !empty($eventDecision['criticalEscalationApplied'])
-            ? 'Priority: Urgent Guardian Human Review (Critical Policy)'
-            : ('Review Priority: ' . (string)($eventDecision['reviewPriority'] ?? 'standard'));
-
-        $signals = array_values(array_slice(array_filter(array_merge(
-            [$isMock ? 'Mode: Simulated Mock Provider' : "Provider: {$normalized['providerName']}"],
-            ["Category: {$categoryLabel} ({$score['effectiveSeverity']})"],
-            [$prioritySignal],
-            array_map(static fn ($s) => (string)$s, (array)($normalized['signals'] ?? [])),
-            array_map(static fn ($r) => 'Ref: ' . (string)$r, (array)($normalized['evidence_references'] ?? $normalized['evidenceReferences'] ?? []))
-        )), 0, 8));
+        $signals = $freshSignals;
 
         $peerName = null;
         if ($peerId !== '') {
@@ -287,5 +289,113 @@ class SafetyEventService
             'reviewWorkflowStatus' => $cleanWorkflow,
             'assignedReviewer' => $assignee,
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $contextRequest
+     * @return array<int, string>
+     */
+    private function buildTimelineSignals(array $contextRequest): array
+    {
+        $corr = $contextRequest['preScreening']['contextualCorrelation'] ?? null;
+        if (!is_array($corr) || empty($corr['hasCrossCategoryPattern'])) {
+            return [];
+        }
+        $timelineSignals = [];
+        $timelineSignals[] = 'Trajectory: ' . (string)($corr['trajectory'] ?? 'escalating');
+        if (!empty($corr['firstIndicator'])) {
+            $timelineSignals[] = 'First indicator: ' . (string)$corr['firstIndicator'];
+        }
+        foreach ((array)($corr['categoryCombinations'] ?? []) as $combo) {
+            $timelineSignals[] = 'Pattern: ' . (string)$combo;
+        }
+        return $timelineSignals;
+    }
+
+    /**
+     * @param array<string, mixed> $normalized
+     * @param array<string, mixed> $score
+     * @param array<int, string> $timelineSignals
+     * @return array<int, string>
+     */
+    private function buildEventSignals(
+        array $normalized,
+        array $score,
+        string $categoryLabel,
+        string $prioritySignal,
+        array $timelineSignals,
+        bool $isMock
+    ): array {
+        return array_values(array_slice(array_unique(array_filter(array_merge(
+            [$isMock ? 'Mode: Simulated Mock Provider' : "Provider: {$normalized['providerName']}"],
+            ["Category: {$categoryLabel} ({$score['effectiveSeverity']})"],
+            [$prioritySignal],
+            $timelineSignals,
+            array_map(static fn ($s) => (string)$s, (array)($normalized['signals'] ?? [])),
+            array_map(static fn ($r) => 'Ref: ' . (string)$r, (array)($normalized['evidence_references'] ?? $normalized['evidenceReferences'] ?? []))
+        ))), 0, 12));
+    }
+
+    /**
+     * Merge existing event signals with newly analyzed signals without duplicating timeline entries
+     * or overwriting an earlier First indicator.
+     *
+     * @param array<int, mixed> $prevSignals
+     * @param array<int, string> $freshSignals
+     * @return array<int, string>
+     */
+    private function mergeEventSignals(array $prevSignals, array $freshSignals): array
+    {
+        $prevFirstIndicator = null;
+        $prevTrajectory = null;
+        $prevOther = [];
+
+        foreach ($prevSignals as $raw) {
+            $s = trim((string)$raw);
+            if ($s === '') {
+                continue;
+            }
+            if (str_starts_with($s, 'First indicator:')) {
+                $prevFirstIndicator ??= $s;
+            } elseif (str_starts_with($s, 'Trajectory:')) {
+                $prevTrajectory = $s;
+            } elseif (!str_starts_with($s, 'Category:') && !str_starts_with($s, 'Review Priority:') && !str_starts_with($s, 'Priority:')) {
+                $prevOther[] = $s;
+            }
+        }
+
+        $freshTrajectory = null;
+        $freshFirstIndicator = null;
+        $freshHeader = [];
+        $freshOther = [];
+
+        foreach ($freshSignals as $s) {
+            $s = trim((string)$s);
+            if ($s === '') {
+                continue;
+            }
+            if (str_starts_with($s, 'Trajectory:')) {
+                $freshTrajectory = $s;
+            } elseif (str_starts_with($s, 'First indicator:')) {
+                $freshFirstIndicator ??= $s;
+            } elseif (str_starts_with($s, 'Provider:') || str_starts_with($s, 'Mode:') || str_starts_with($s, 'Category:') || str_starts_with($s, 'Review Priority:') || str_starts_with($s, 'Priority:')) {
+                $freshHeader[] = $s;
+            } else {
+                $freshOther[] = $s;
+            }
+        }
+
+        $merged = $freshHeader;
+        $effectiveTrajectory = $freshTrajectory ?? $prevTrajectory;
+        if ($effectiveTrajectory !== null) {
+            $merged[] = $effectiveTrajectory;
+        }
+        $effectiveFirst = $prevFirstIndicator ?? $freshFirstIndicator;
+        if ($effectiveFirst !== null) {
+            $merged[] = $effectiveFirst;
+        }
+
+        $merged = array_merge($merged, $prevOther, $freshOther);
+        return array_values(array_slice(array_unique(array_filter($merged)), 0, 12));
     }
 }

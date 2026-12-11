@@ -34,6 +34,7 @@ require_once dirname(__DIR__) . '/helpers/safety/DisabledSafetyProvider.php';
 require_once dirname(__DIR__) . '/helpers/safety/MockSafetyProvider.php';
 require_once dirname(__DIR__) . '/helpers/safety/DeepSeekSafetyProvider.php';
 require_once dirname(__DIR__) . '/helpers/safety/FutureExternalAIProviderAdapter.php';
+require_once dirname(__DIR__) . '/helpers/safety/ContextualCorrelationService.php';
 require_once dirname(__DIR__) . '/helpers/safety/SafetyRuleEngine.php';
 require_once dirname(__DIR__) . '/helpers/safety/GroomingRiskAnalyzer.php';
 require_once dirname(__DIR__) . '/helpers/safety/CyberbullyingHarassmentAnalyzer.php';

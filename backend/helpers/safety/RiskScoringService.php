@@ -101,6 +101,7 @@ class RiskScoringService
                     'indicatorPoints' => 0,
                     'repeatIncidentPoints' => 0,
                     'escalationPoints' => 0,
+                    'crossCategoryBonus' => 0,
                     'priorEventAdjustment' => 0,
                     'ruleSignalPoints' => 0,
                 ],
@@ -128,6 +129,8 @@ class RiskScoringService
             || in_array((string)($historyContext['escalationProgression'] ?? 'none'), ['gradual_escalation', 'sudden_shift', 'repeated_pattern'], true);
         $escalationPoints = $hasRecentEscalation ? (int)$this->weights['escalationBonus'] : 0;
 
+        $crossCategoryBonus = !empty($preScreening['contextualCorrelation']['hasCrossCategoryPattern']) ? 5 : 0;
+
         $priorConfirmed = max(0, (int)($historyContext['priorConfirmedEventsCount'] ?? 0));
         $priorFalsePositives = max(0, (int)($historyContext['priorFalsePositiveCount'] ?? 0));
         $priorAdjustment = ($priorConfirmed > 0 ? (int)$this->weights['priorConfirmedBonus'] : 0)
@@ -140,6 +143,7 @@ class RiskScoringService
             + $indicatorPoints
             + $repeatIncidentPoints
             + $escalationPoints
+            + $crossCategoryBonus
             + $priorAdjustment
             + $ruleSignalPoints;
 
@@ -167,6 +171,7 @@ class RiskScoringService
                 'indicatorPoints' => $indicatorPoints,
                 'repeatIncidentPoints' => $repeatIncidentPoints,
                 'escalationPoints' => $escalationPoints,
+                'crossCategoryBonus' => $crossCategoryBonus,
                 'priorEventAdjustment' => $priorAdjustment,
                 'ruleSignalPoints' => $ruleSignalPoints,
             ],

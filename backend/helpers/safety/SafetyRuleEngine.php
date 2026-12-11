@@ -382,6 +382,24 @@ class SafetyRuleEngine
             }
         }
 
+        $contextualCorrelation = class_exists('ContextualCorrelationService')
+            ? (new ContextualCorrelationService())->correlate($contextRequest, $groomingIndicators, $cyberbullyingIndicators)
+            : null;
+        if (is_array($contextualCorrelation) && !empty($contextualCorrelation['hasCrossCategoryPattern'])) {
+            $matchedRules[] = 'rule.contextual_correlation';
+            foreach ((array)($contextualCorrelation['categoryCombinations'] ?? []) as $combo) {
+                $signals[] = 'Cross-category context: ' . (string)$combo;
+            }
+            $corrCat = (string)($contextualCorrelation['suggestedCategory'] ?? 'NONE');
+            $corrSev = (string)($contextualCorrelation['severityFloor'] ?? 'NONE');
+            $rank = self::SEVERITY_RANK[strtolower($corrSev)] ?? 0;
+            if ($rank > $bestRank && $corrCat !== 'NONE') {
+                $bestRank = $rank;
+                $suggestedCategory = $corrCat;
+                $severityFloor = $corrSev;
+            }
+        }
+
         return [
             'hasRuleSignals' => !empty($matchedRules),
             'matchedRules' => array_values(array_unique($matchedRules)),
@@ -391,6 +409,7 @@ class SafetyRuleEngine
             'groomingIndicators' => $groomingIndicators,
             'cyberbullyingIndicators' => $cyberbullyingIndicators,
             'piiAndLinkSignals' => $piiAndLinkSignals,
+            'contextualCorrelation' => $contextualCorrelation,
             'neverAutoClassifyDangerous' => true,
         ];
     }
