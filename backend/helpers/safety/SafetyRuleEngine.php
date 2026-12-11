@@ -273,9 +273,11 @@ class SafetyRuleEngine
             ? (float)($catRule['confidenceThreshold'] ?? 0.70)
             : (float)($policy['defaultConfidenceThreshold'] ?? 0.70);
 
-        // High/critical findings escalate at a 0.65 confidence floor so severe risks are never silently dropped.
+        // High/critical findings escalate at a 0.65 floor; medium+ PII sharing escalates at 0.70 so confirmed disclosures are not dropped.
         if (in_array($severity, ['high', 'critical'], true)) {
             $threshold = min($threshold, 0.65);
+        } elseif ($severity === 'medium' && in_array($category, ['sensitive_pii_sharing', 'personal_information_sharing'], true)) {
+            $threshold = min($threshold, 0.70);
         }
 
         return $confidence >= $threshold;
@@ -308,8 +310,8 @@ class SafetyRuleEngine
                 'id' => 'rule.pii_redacted',
                 'category' => 'PERSONAL_INFORMATION_SHARING',
                 'severity' => 'MEDIUM',
-                'signal' => 'Direct phone/email contact pattern detected',
-                'patterns' => ['[redacted-email]', '[redacted-digits]', 'home address', 'my address is', 'my school gate'],
+                'signal' => 'Direct contact, address, or secret pattern detected',
+                'patterns' => ['[redacted-email]', '[redacted-digits]', '[redacted-phone]', '[redacted-address]', '[redacted-location]', '[redacted-secret]', '[redacted-financial]', 'home address', 'my address is', 'my school gate'],
             ],
             [
                 'id' => 'rule.secrecy_cue',
@@ -360,6 +362,18 @@ class SafetyRuleEngine
         $piiAndLinkSignals = class_exists('PiiAndLinkSafetyAnalyzer')
             ? (new PiiAndLinkSafetyAnalyzer())->analyzeText((string)($contextRequest['messageRef']['excerpt'] ?? ''))
             : null;
+        if (is_array($piiAndLinkSignals) && !empty($piiAndLinkSignals['hasRiskIndicators'])) {
+            $piiCat = (string)($piiAndLinkSignals['suggestedCategory'] ?? 'PERSONAL_INFORMATION_SHARING');
+            $piiSev = (string)($piiAndLinkSignals['suggestedSeverity'] ?? 'MEDIUM');
+            $matchedRules[] = 'rule.pii_and_link_analyzer';
+            $signals[] = 'Structured PII or suspicious link indicator detected';
+            $rank = self::SEVERITY_RANK[strtolower($piiSev)] ?? 0;
+            if ($rank > $bestRank) {
+                $bestRank = $rank;
+                $suggestedCategory = $piiCat;
+                $severityFloor = $piiSev;
+            }
+        }
 
         return [
             'hasRuleSignals' => !empty($matchedRules),

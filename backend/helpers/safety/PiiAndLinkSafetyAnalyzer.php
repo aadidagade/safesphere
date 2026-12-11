@@ -140,8 +140,11 @@ class PiiAndLinkSafetyAnalyzer
             }
         }
 
-        // 4. School or classroom details
-        if (preg_match('/\b(?:[A-Z][a-z]+\s+(?:elementary|middle|high|public|prep)\s+school|room\s+#?\d{1,4}|classroom\s+[A-Z0-9]{1,5})\b/i', $text)) {
+        // 4. School or classroom details (supports multi-word school names and exit/schedule cues)
+        if (
+            preg_match('/\b(?:(?:[A-Z][A-Za-z0-9\'-]+\s+){1,3}(?:elementary|middle|high|public|prep|charter|secondary)\s+school|room\s+#?\d{1,4}|classroom\s+[A-Z0-9]{1,5})\b/i', $text)
+            || preg_match('/\b(?:school\s+gate|sports\s+gate|bus\s+stop\s+#?\d*|dismissal\s+(?:at|time))\b/i', $text)
+        ) {
             $detectedTypes[] = 'SCHOOL_OR_CLASSROOM';
             $maskedFindings[] = ['type' => 'SCHOOL_OR_CLASSROOM', 'masked' => '[masked-school-detail]'];
         }

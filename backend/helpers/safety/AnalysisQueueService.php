@@ -428,10 +428,10 @@ class DatabaseAnalysisWorker implements AnalysisWorkerInterface
                 $riskScoreResult
             );
 
-            // Also protect the receiving child when interpersonal risks (grooming, threats, bullying, coercion, exploitation) target them
+            // Also protect the receiving child when interpersonal risks (grooming, threats, bullying, coercion, PII extraction) target them
             $peerIdForTarget = (string)($request['conversationRef']['peerId'] ?? '');
             $canonicalCatForTarget = strtoupper((string)($normalized['category'] ?? 'NONE'));
-            $senderOnlyCategories = ['NONE', 'SELF_HARM_CONCERN', 'PERSONAL_INFORMATION_SHARING'];
+            $senderOnlyCategories = ['NONE', 'SELF_HARM_CONCERN'];
             if (
                 $peerIdForTarget !== ''
                 && $peerIdForTarget !== (string)$job['child_id']
