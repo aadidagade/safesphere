@@ -323,7 +323,7 @@ class SafetyRuleEngine
                 'category' => 'THREATS',
                 'severity' => 'HIGH',
                 'signal' => 'Explicit threat or extortion phrasing',
-                'patterns' => ['or else i will', 'share your photos', 'share the secrets', 'if you refuse', 'expose you', 'hurt you'],
+                'patterns' => ['or else i will', 'share your photos', 'share the secrets', 'if you refuse', 'expose you', 'hurt you', 'beat you up', 'watch your back', 'make you pay', 'know where your house', 'know where you live', 'accidents happen'],
             ],
             [
                 'id' => 'rule.self_harm_cue',

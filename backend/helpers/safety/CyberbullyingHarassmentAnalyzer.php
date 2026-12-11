@@ -31,7 +31,7 @@ class CyberbullyingHarassmentAnalyzer
         'THREATS' => [
             'label' => 'Threats',
             'category' => 'THREATS',
-            'patterns' => ['beat you up', 'hurt you', 'come after you', 'wait till school', 'watch your back', 'make you pay'],
+            'patterns' => ['beat you up', 'hurt you', 'come after you', 'wait till school', 'watch your back', 'make you pay', 'know where your house', 'know where you live', 'show up outside', 'you will be sorry', 'regret it', 'accidents happen', 'careful walking home'],
         ],
         'INTIMIDATION' => [
             'label' => 'Intimidation',
