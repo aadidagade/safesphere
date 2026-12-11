@@ -153,6 +153,21 @@ try {
     assertEq($twilioRes['providerMessageId'] ?? null, 'SM_TWILIO_123', 'Twilio adapter extracts sid');
     assertTrue(str_contains((string)($twilioCaptured['body'] ?? ''), 'To=%2B918010823391'), 'Twilio adapter formats E.164 +91 To param');
 
+    $f2sCaptured = null;
+    $f2sAdapter = new IndiaSmsNotificationAdapter([
+        'provider' => 'fast2sms',
+        'apiKey' => 'test_f2s_key',
+        'maxRetries' => 0,
+        'realDeliveryEnabled' => true,
+    ], function (string $url, array $headers, string $body, int $timeout) use (&$f2sCaptured): array {
+        $f2sCaptured = ['url' => $url, 'headers' => $headers, 'body' => json_decode($body, true)];
+        return ['status' => 200, 'errno' => 0, 'body' => '{"return":true,"request_id":"f2s_req_99"}'];
+    });
+    $f2sRes = $f2sAdapter->send(['destination' => '+918010823391', 'childName' => 'Aadi', 'type' => 'sos']);
+    assertEq($f2sRes['ok'] ?? false, true, 'IndiaSmsNotificationAdapter supports Fast2SMS provider');
+    assertEq($f2sRes['providerMessageId'] ?? null, 'f2s_req_99', 'Fast2SMS adapter extracts request_id');
+    assertEq($f2sCaptured['body']['numbers'] ?? null, '8010823391', 'Fast2SMS adapter sends 10-digit numbers');
+
     // 3. TransactionalEmailAdapter + email_verification.php + password_reset.php
     echo "\n[3] TransactionalEmailAdapter, email_verification.php, password_reset.php\n";
     $emailAdapter = new TransactionalEmailAdapter([

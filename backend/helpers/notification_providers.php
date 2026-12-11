@@ -122,6 +122,26 @@ class IndiaSmsNotificationAdapter extends AbstractNotificationAdapter
                 'Authorization: Basic ' . base64_encode($this->twilioAccountSid . ':' . $this->twilioAuthToken),
                 'Content-Type: application/x-www-form-urlencoded',
             ];
+        } elseif (strtolower($this->providerName) === 'fast2sms') {
+            if ($this->apiKey === '') {
+                return $this->buildResult(false, 'failed', null, 'MISSING_SMS_CREDENTIALS', 'SMS_API_KEY is not configured.');
+            }
+            $targetUrl = ($this->baseUrl !== '' && !str_contains($this->baseUrl, 'msg91.com'))
+                ? $this->baseUrl
+                : 'https://www.fast2sms.com/dev/bulkV2';
+            $tenDigit = strlen($normalizedPhone) >= 10 ? substr($normalizedPhone, -10) : $normalizedPhone;
+            $requestBody = json_encode([
+                'route' => 'q',
+                'message' => $bodyText,
+                'language' => 'english',
+                'flash' => 0,
+                'numbers' => $tenDigit,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $headers = [
+                'authorization: ' . $this->apiKey,
+                'Content-Type: application/json',
+                'Accept: application/json',
+            ];
         } else {
             if ($this->apiKey === '') {
                 return $this->buildResult(false, 'failed', null, 'MISSING_SMS_CREDENTIALS', 'SMS_API_KEY is not configured.');
@@ -149,6 +169,11 @@ class IndiaSmsNotificationAdapter extends AbstractNotificationAdapter
             $errno = (int)($resp['errno'] ?? 0);
             if ($errno === 0 && $status >= 200 && $status < 300) {
                 $decoded = json_decode((string)($resp['body'] ?? ''), true);
+                if (strtolower($this->providerName) === 'fast2sms' && is_array($decoded) && (($decoded['return'] ?? true) === false)) {
+                    $errCode = 'FAST2SMS_' . (string)($decoded['status_code'] ?? $status);
+                    $errMsg = is_string($decoded['message'] ?? null) ? $decoded['message'] : 'Fast2SMS rejected delivery.';
+                    return $this->buildResult(false, 'failed', null, $errCode, $errMsg);
+                }
                 $msgId = is_array($decoded) ? (string)($decoded['sid'] ?? $decoded['request_id'] ?? $decoded['id'] ?? ('sms_' . bin2hex(random_bytes(6)))) : ('sms_' . bin2hex(random_bytes(6)));
                 return $this->buildResult(true, 'sent', $msgId);
             }
