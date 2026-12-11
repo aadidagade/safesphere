@@ -57,4 +57,4 @@ RUN printf '%s\n' \
     > /etc/apache2/sites-available/000-default.conf
 
 EXPOSE 80
-CMD ["apache2-foreground"]
+CMD ["sh", "-c", "php /var/www/safesphere/backend/workers/analysis_worker.php --sleep=5 --batch=10 >/proc/1/fd/1 2>/proc/1/fd/2 & exec apache2-foreground"]
