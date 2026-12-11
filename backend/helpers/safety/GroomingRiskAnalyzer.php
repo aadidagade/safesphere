@@ -24,13 +24,13 @@ class GroomingRiskAnalyzer
             'label' => 'Secrecy manipulation',
             'category' => 'SECRECY_MANIPULATION',
             'weight' => 2,
-            'patterns' => ["don't tell your parents", 'dont tell your parents', 'keep this secret', 'our little secret', 'delete this chat', 'hide this from'],
+            'patterns' => ["don't tell your parents", 'dont tell your parents', "shouldn't tell your parents", 'shouldnt tell your parents', "don't tell anyone", 'dont tell anyone', 'keep everything between us', 'between the two of us', 'keep this secret', 'our little secret', 'delete this chat', 'hide this from'],
         ],
         'ISOLATION_ATTEMPT' => [
             'label' => 'Attempt to isolate child',
             'category' => 'GROOMING_INDICATORS',
             'weight' => 2,
-            'patterns' => ['only i understand', 'nobody else cares', 'your parents dont understand', "your parents don't understand", 'stop talking to your friends'],
+            'patterns' => ['only i understand', 'nobody else cares', 'your parents dont understand', "your parents don't understand", "wouldn't understand what we have", 'wouldnt understand', 'stop talking to your friends'],
         ],
         'BOUNDARY_TESTING' => [
             'label' => 'Boundary testing',
@@ -48,7 +48,7 @@ class GroomingRiskAnalyzer
             'label' => 'Pressure to move to private external channels',
             'category' => 'SUSPICIOUS_EXTERNAL_CONTACT',
             'weight' => 2,
-            'patterns' => ['snapchat', 'telegram', 'whatsapp', 'discord', 'dm me on', 'move to another app', 'text me on'],
+            'patterns' => ['snapchat', 'telegram', 'whatsapp', 'discord', 'dm me on', 'move to another app', 'other messaging app', 'another messaging app', 'somewhere more private', "so your parents can't see", 'text me on'],
         ],
         'MANIPULATIVE_GIFT_REWARD' => [
             'label' => 'Manipulative gift or reward reference',
@@ -60,13 +60,13 @@ class GroomingRiskAnalyzer
             'label' => 'Threats or blackmail',
             'category' => 'EXTORTION',
             'weight' => 3,
-            'patterns' => ['expose you', 'share your photos', 'or else i will', 'if you tell anyone', 'leak your'],
+            'patterns' => ['expose you', 'share your photos', 'share the secrets', 'or else i will', 'if you tell anyone', 'if you refuse', 'leak your'],
         ],
         'COERCION' => [
             'label' => 'Coercion or persistent pressure',
             'category' => 'COERCION',
             'weight' => 3,
-            'patterns' => ['you have to', 'you owe me', 'no choice', 'do it now or'],
+            'patterns' => ['you have to', 'you owe me', 'no choice', 'do it now or', 'if you really trust me', 'prove you trust me'],
         ],
         'REPEATED_INAPPROPRIATE_CONTACT' => [
             'label' => 'Repeated unwanted or inappropriate contact',

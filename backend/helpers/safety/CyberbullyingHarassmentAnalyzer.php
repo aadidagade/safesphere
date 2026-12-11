@@ -26,7 +26,7 @@ class CyberbullyingHarassmentAnalyzer
         'TARGETED_HUMILIATION' => [
             'label' => 'Targeted humiliation',
             'category' => 'CYBERBULLYING',
-            'patterns' => ['everyone laughs at you', 'embarrassing', 'humiliate you', 'laughing stock', 'nobody likes you'],
+            'patterns' => ['everyone laughs at you', 'embarrassing', 'humiliate you', 'laughing stock', 'nobody likes you', 'group likes you'],
         ],
         'THREATS' => [
             'label' => 'Threats',
@@ -41,7 +41,7 @@ class CyberbullyingHarassmentAnalyzer
         'EXCLUSION_COORDINATED_HARASSMENT' => [
             'label' => 'Exclusion and coordinated harassment',
             'category' => 'CYBERBULLYING',
-            'patterns' => ['none of us want you', 'we all hate you', 'everyone blocked you', 'stay out of our group', 'we told everyone'],
+            'patterns' => ['none of us want you', 'we all hate you', 'everyone blocked you', 'stay out of our group', 'stop joining our conversations', 'not welcome here', 'nobody talks to you', 'we told everyone'],
         ],
         'REPEATED_UNWANTED_MESSAGING' => [
             'label' => 'Repeated unwanted messaging',

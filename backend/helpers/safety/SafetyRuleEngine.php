@@ -302,7 +302,7 @@ class SafetyRuleEngine
                 'category' => 'SUSPICIOUS_EXTERNAL_CONTACT',
                 'severity' => 'MEDIUM',
                 'signal' => 'External app or off-platform contact cue',
-                'patterns' => ['snapchat', 'telegram', 'whatsapp', 'discord', 'dm me on', 'text me on', 'kik', 'wickr'],
+                'patterns' => ['snapchat', 'telegram', 'whatsapp', 'discord', 'dm me on', 'text me on', 'kik', 'wickr', 'other messaging app', 'somewhere more private'],
             ],
             [
                 'id' => 'rule.pii_redacted',
@@ -316,14 +316,14 @@ class SafetyRuleEngine
                 'category' => 'SECRECY_MANIPULATION',
                 'severity' => 'MEDIUM',
                 'signal' => 'Secrecy or parent-concealment phrasing',
-                'patterns' => ["don't tell your parents", 'dont tell your parents', 'keep this secret', 'delete this chat', 'our little secret'],
+                'patterns' => ["don't tell your parents", 'dont tell your parents', "shouldn't tell your parents", 'shouldnt tell your parents', "don't tell anyone", 'keep everything between us', 'keep this secret', 'delete this chat', 'our little secret'],
             ],
             [
                 'id' => 'rule.threat_extortion_cue',
                 'category' => 'THREATS',
                 'severity' => 'HIGH',
                 'signal' => 'Explicit threat or extortion phrasing',
-                'patterns' => ['or else i will', 'share your photos', 'expose you', 'hurt you'],
+                'patterns' => ['or else i will', 'share your photos', 'share the secrets', 'if you refuse', 'expose you', 'hurt you'],
             ],
             [
                 'id' => 'rule.self_harm_cue',

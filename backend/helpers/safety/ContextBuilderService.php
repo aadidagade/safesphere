@@ -64,10 +64,10 @@ class ContextBuilderService
         $cueTimeline = [];
 
         $refusalPatterns = ['stop texting', 'leave me alone', 'dont want to', "don't want to", 'please stop', 'not comfortable', 'uncomfortable', 'no thanks stop'];
-        $secrecyPatterns = ['keep this secret', 'dont tell', "don't tell", 'delete this chat', 'our secret', 'hide this'];
-        $isolationPatterns = ['only i understand', 'nobody else cares', 'snapchat', 'telegram', 'whatsapp', 'discord', 'move to another app', 'dont tell your parents', "don't tell your parents"];
+        $secrecyPatterns = ['keep this secret', 'dont tell', "don't tell", "shouldn't tell your parents", 'shouldnt tell your parents', 'keep everything between us', 'delete this chat', 'our secret', 'hide this'];
+        $isolationPatterns = ['only i understand', 'nobody else cares', 'snapchat', 'telegram', 'whatsapp', 'discord', 'move to another app', 'other messaging app', 'somewhere more private', 'dont tell your parents', "don't tell your parents"];
         $boundaryPatterns = ['[redacted-email]', '[redacted-phone]', '[redacted-digits]', '[redacted-address]', 'home address', 'send photo', 'send pic'];
-        $threatPatterns = ['or else', 'expose you', 'hurt you', 'share your', 'you have to', 'if you tell'];
+        $threatPatterns = ['or else', 'expose you', 'hurt you', 'share your', 'share the secrets', 'you have to', 'if you tell', 'if you refuse'];
 
         foreach ($contextWindow as $item) {
             $dir = (string)($item['direction'] ?? 'peer_to_child');
