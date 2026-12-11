@@ -11,7 +11,9 @@ import {
   Calendar,
   Sparkles,
   UserPlus,
-  GraduationCap
+  GraduationCap,
+  TrendingUp,
+  ShieldCheck
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -75,6 +77,38 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
   const totals = guardianOverview?.totals;
   const safetySummary = guardianOverview?.safetySummary;
   const activeScreenTime = guardianOverview?.screenTimeSummary || screenTimeData;
+
+  const activeConcernsCount = safetyEvents.filter(e => e.status === "open").length;
+  const highPriorityCount = safetyEvents.filter(e => e.severity === "high" && e.status !== "resolved").length;
+  const unresolvedIncidentsCount = safetyEvents.filter(e => e.status !== "resolved").length;
+  const reviewedIncidentsCount = safetyEvents.filter(e => e.status === "reviewed" || e.status === "resolved").length;
+
+  const recentSafetyTrend = (() => {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const buckets = Array.from({ length: 7 }, (_, idx) => {
+      const dateObj = new Date(now - (6 - idx) * dayMs);
+      return {
+        label: dateObj.toLocaleDateString(undefined, { weekday: "short" }),
+        dateKey: dateObj.toISOString().slice(0, 10),
+        count: 0,
+        highCount: 0
+      };
+    });
+    for (const ev of safetyEvents) {
+      const raw = ev.createdAt || ev.timestamp;
+      if (!raw) continue;
+      const ms = Date.parse(raw);
+      if (Number.isNaN(ms)) continue;
+      const key = new Date(ms).toISOString().slice(0, 10);
+      const bucket = buckets.find(b => b.dateKey === key);
+      if (bucket) {
+        bucket.count += 1;
+        if (ev.severity === "high") bucket.highCount += 1;
+      }
+    }
+    return buckets;
+  })();
 
   const todayMinutes = activeScreenTime?.today?.totalMinutes ?? 0;
   const dailyLimitHours = activeScreenTime?.dailyLimitHours ?? 4;
@@ -372,6 +406,44 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
         </div>
       </div>
 
+      {/* Real-Time Safety Overview Breakdown */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div
+          onClick={() => onNavigateTab("safety_events")}
+          className="bg-white border border-border rounded-2xl p-4 shadow-2xs cursor-pointer hover:border-primary/40 transition-all"
+        >
+          <div className="text-[11px] font-semibold text-muted-foreground">Active Concerns</div>
+          <div className="text-2xl font-black text-foreground mt-1">{activeConcernsCount}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Open alerts awaiting review</div>
+        </div>
+        <div
+          onClick={() => onNavigateTab("safety_events")}
+          className={`border rounded-2xl p-4 shadow-2xs cursor-pointer hover:border-rose-300 transition-all ${
+            highPriorityCount > 0 ? "bg-rose-50/40 border-rose-200" : "bg-white border-border"
+          }`}
+        >
+          <div className="text-[11px] font-semibold text-rose-700">High-Priority Concerns</div>
+          <div className="text-2xl font-black text-rose-700 mt-1">{highPriorityCount}</div>
+          <div className="text-[11px] text-rose-700/80 mt-0.5">Unresolved high-severity</div>
+        </div>
+        <div
+          onClick={() => onNavigateTab("safety_events")}
+          className="bg-white border border-border rounded-2xl p-4 shadow-2xs cursor-pointer hover:border-primary/40 transition-all"
+        >
+          <div className="text-[11px] font-semibold text-muted-foreground">Unresolved Incidents</div>
+          <div className="text-2xl font-black text-amber-700 mt-1">{unresolvedIncidentsCount}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Open or under review</div>
+        </div>
+        <div
+          onClick={() => onNavigateTab("safety_events")}
+          className="bg-white border border-border rounded-2xl p-4 shadow-2xs cursor-pointer hover:border-primary/40 transition-all"
+        >
+          <div className="text-[11px] font-semibold text-muted-foreground">Reviewed Incidents</div>
+          <div className="text-2xl font-black text-emerald-700 mt-1">{reviewedIncidentsCount}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Reviewed or resolved</div>
+        </div>
+      </div>
+
       {/* Main Grid: Weekly Chart & Actionable Safety Signal */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Weekly Activity Chart (Left Column) */}
@@ -501,6 +573,38 @@ export function GuardianOverview({ onNavigateTab }: GuardianOverviewProps) {
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between">
                   <span>7-Day Safety Trend: <strong className="text-foreground capitalize">{safetySummary.trendSummary.direction}</strong></span>
                   <span>{safetySummary.trendSummary.current7d} this wk · {safetySummary.trendSummary.previous7d} prev wk</span>
+                </div>
+              )}
+              {safetyEvents.length > 0 ? (
+                <div className="pt-1 space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                    <TrendingUp className="w-3 h-3 text-primary" />
+                    7-Day Event Activity
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5 items-end h-14 pt-1">
+                    {recentSafetyTrend.map(day => {
+                      const maxDay = Math.max(1, ...recentSafetyTrend.map(d => d.count));
+                      const barPct = day.count > 0 ? Math.max(18, Math.round((day.count / maxDay) * 100)) : 8;
+                      return (
+                        <div key={day.dateKey} className="flex flex-col items-center gap-1 h-full justify-end" title={`${day.dateKey}: ${day.count} event(s)`}>
+                          <div className="w-full max-w-[20px] bg-muted rounded-t flex flex-col justify-end h-9 overflow-hidden">
+                            <div
+                              style={{ height: `${barPct}%` }}
+                              className={`w-full rounded-t ${
+                                day.highCount > 0 ? "bg-rose-500" : day.count > 0 ? "bg-primary" : "bg-border"
+                              }`}
+                            />
+                          </div>
+                          <span className="text-[9px] font-semibold text-muted-foreground">{day.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>No safety incidents recorded yet. Trends appear when real events are logged.</span>
                 </div>
               )}
               {Array.isArray(safetySummary.riskCategories) && safetySummary.riskCategories.length > 0 && (

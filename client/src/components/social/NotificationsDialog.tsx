@@ -28,6 +28,8 @@ interface NotificationsDialogProps {
 
 export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProps) {
   const {
+    role,
+    setGuardianTab,
     notifications,
     unreadNotificationsCount,
     loadNotifications,
@@ -151,7 +153,19 @@ export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProp
               {filter === "archived" ? "No archived notifications." : "No notifications in this category."}
             </div>
           ) : (
-            filteredNotifications.map(item => (
+            filteredNotifications.map(item => {
+              const isGuardianSafetyAlert = role === "guardian" && item.type === "safety";
+              const handleOpenAlert = () => {
+                if (!item.read && !item.archived) {
+                  void markNotificationsRead(item.id);
+                }
+                if (isGuardianSafetyAlert) {
+                  setGuardianTab("safety_events");
+                  onClose();
+                }
+              };
+
+              return (
               <div
                 key={item.id}
                 className={`p-3 rounded-xl border flex items-start gap-3 transition-colors ${
@@ -161,14 +175,29 @@ export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProp
                 <div className="w-8 h-8 rounded-full bg-white border border-border flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                   {getIcon(item.type)}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className={`text-sm ${item.read ? "text-foreground font-normal" : "text-foreground font-semibold"}`}>
-                    {item.title}
+                <div
+                  onClick={isGuardianSafetyAlert ? handleOpenAlert : undefined}
+                  className={`flex-1 min-w-0 ${isGuardianSafetyAlert ? "cursor-pointer group" : ""}`}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`text-sm ${item.read ? "text-foreground font-normal" : "text-foreground font-semibold"} ${isGuardianSafetyAlert ? "group-hover:text-primary transition-colors" : ""}`}>
+                      {item.title}
+                    </span>
+                    {item.type === "safety" && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                        Safety Alert
+                      </span>
+                    )}
                   </div>
                   {item.body && (
                     <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{item.body}</div>
                   )}
-                  <div className="text-[11px] text-muted-foreground mt-1">{item.time}</div>
+                  <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-2">
+                    <span>{item.time}</span>
+                    {isGuardianSafetyAlert && (
+                      <span className="text-primary font-semibold group-hover:underline">Open Safety Queue →</span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {!item.read && !item.archived && (
@@ -201,7 +230,8 @@ export function NotificationsDialog({ isOpen, onClose }: NotificationsDialogProp
                   </button>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </DialogContent>

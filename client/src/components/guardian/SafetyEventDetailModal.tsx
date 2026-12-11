@@ -7,7 +7,9 @@ import {
   AlertTriangle,
   Ban,
   UserX,
-  FileCheck
+  FileCheck,
+  TrendingUp,
+  Layers
 } from "lucide-react";
 import {
   Dialog,
@@ -233,25 +235,94 @@ export function SafetyEventDetailModal({
           )}
         </div>
 
-        {/* Detected Contextual Signals */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-            Detected Contextual Signals
-          </label>
-          <div className="p-3 bg-amber-50/40 border border-amber-200/60 rounded-xl space-y-1.5 text-xs text-amber-950">
-            {event.signals && event.signals.length > 0 ? (
-              event.signals.map((sig, idx) => (
-                <div key={idx} className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold">•</span>
-                  <span>{sig}</span>
+        {/* Contextual Risk Timeline (Phase 6) */}
+        {(() => {
+          const allSignals = event.signals || [];
+          let trajectory: string | null = null;
+          let firstIndicator: string | null = null;
+          let pattern: string | null = null;
+          const otherSignals: string[] = [];
+
+          for (const sig of allSignals) {
+            const trimmed = sig.trim();
+            if (/^Trajectory:/i.test(trimmed)) {
+              trajectory = trimmed.replace(/^Trajectory:\s*/i, "");
+            } else if (/^First indicator:/i.test(trimmed)) {
+              firstIndicator = trimmed.replace(/^First indicator:\s*/i, "");
+            } else if (/^Pattern:/i.test(trimmed)) {
+              pattern = trimmed.replace(/^Pattern:\s*/i, "");
+            } else {
+              otherSignals.push(trimmed);
+            }
+          }
+
+          const hasTimeline = !!(trajectory || firstIndicator || pattern || (event.incidentCount && event.incidentCount > 1));
+
+          return (
+            <>
+              {hasTimeline && (
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-primary" />
+                    Contextual Risk Timeline
+                  </label>
+                  <div className="p-3.5 bg-indigo-50/50 border border-indigo-200/70 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-indigo-950">
+                    {firstIndicator && (
+                      <div className="bg-white/80 p-2.5 rounded-lg border border-indigo-100">
+                        <div className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-primary" /> First Indicator
+                        </div>
+                        <div className="font-semibold mt-0.5">{firstIndicator}</div>
+                      </div>
+                    )}
+                    {trajectory && (
+                      <div className="bg-white/80 p-2.5 rounded-lg border border-indigo-100">
+                        <div className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                          <TrendingUp className="w-3 h-3 text-primary" /> Trajectory
+                        </div>
+                        <div className="font-semibold mt-0.5">{trajectory}</div>
+                      </div>
+                    )}
+                    {pattern && (
+                      <div className="bg-white/80 p-2.5 rounded-lg border border-indigo-100 sm:col-span-2">
+                        <div className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                          <Layers className="w-3 h-3 text-primary" /> Detected Pattern
+                        </div>
+                        <div className="font-semibold mt-0.5">{pattern}</div>
+                      </div>
+                    )}
+                    {typeof event.incidentCount === "number" && event.incidentCount > 1 && (
+                      <div className="bg-white/80 p-2.5 rounded-lg border border-indigo-100 sm:col-span-2 flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Merged Incident Count</span>
+                        <span className="font-bold text-amber-800">{event.incidentCount} related detections</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              ))
-            ) : (
-              <div>Standard safety scan threshold verified.</div>
-            )}
-          </div>
-        </div>
+              )}
+
+              {/* Detected Contextual Signals */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                  Detected Contextual Signals
+                </label>
+                <div className="p-3 bg-amber-50/40 border border-amber-200/60 rounded-xl space-y-1.5 text-xs text-amber-950">
+                  {otherSignals.length > 0 ? (
+                    otherSignals.map((sig, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <span className="text-amber-600 font-bold">•</span>
+                        <span>{sig}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div>Standard safety scan threshold verified.</div>
+                  )}
+                </div>
+              </div>
+            </>
+          );
+        })()}
 
         {/* Conversation Content Privacy Guarantee */}
         <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-950">

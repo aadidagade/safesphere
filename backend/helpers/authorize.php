@@ -42,6 +42,18 @@ function isGuardianOfChild(PDO $pdo, string $guardianId, string $childId): bool 
 
 function assertGuardianOwnsChild(PDO $pdo, string $guardianId, string $childId): void {
     if (!isGuardianOfChild($pdo, $guardianId, $childId)) {
+        if (function_exists('recordAuditLog')) {
+            recordAuditLog(
+                $pdo,
+                ['id' => $guardianId, 'role' => 'guardian'],
+                'guardian_child_access_denied',
+                'child',
+                $childId !== '' ? $childId : null,
+                $childId !== '' ? $childId : null,
+                'denied',
+                ['reason' => 'FORBIDDEN_CHILD_ACCESS']
+            );
+        }
         sendError('Forbidden: You are not authorized to access this child account.', 403, 'FORBIDDEN_CHILD_ACCESS');
     }
 }

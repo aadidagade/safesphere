@@ -14,7 +14,8 @@ import {
   UserPlus,
   Bell,
   Menu,
-  X
+  X,
+  ShieldCheck
 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -26,6 +27,7 @@ import { GuardianConnections } from "./GuardianConnections";
 import { GuardianSafetyEvents } from "./GuardianSafetyEvents";
 import { GuardianScreenTime } from "./GuardianScreenTime";
 import { GuardianEmergencyContacts } from "./GuardianEmergencyContacts";
+import { GuardianPrivacyAudit } from "./GuardianPrivacyAudit";
 import { GuardianSettings } from "./GuardianSettings";
 import { RegisterChildModal } from "./RegisterChildModal";
 import { NotificationsDialog } from "../social/NotificationsDialog";
@@ -55,11 +57,12 @@ export function GuardianShell() {
     { id: "safety_events", label: "Safety Events", shortLabel: "Safety", icon: ShieldAlert, badge: openEventsCount },
     { id: "screen_time", label: "Screen Time", shortLabel: "Screen", icon: Clock },
     { id: "emergency_contacts", label: "Emergency Contacts", shortLabel: "SOS", icon: Phone },
+    { id: "privacy_audit", label: "Privacy & Audit", shortLabel: "Audit", icon: ShieldCheck },
     { id: "settings", label: "Settings", shortLabel: "Settings", icon: Settings }
   ];
 
   const primaryMobileTabs: GuardianTab[] = ["overview", "connections", "safety_events", "screen_time"];
-  const secondaryMobileTabs: GuardianTab[] = ["activity", "emergency_contacts", "settings"];
+  const secondaryMobileTabs: GuardianTab[] = ["activity", "emergency_contacts", "privacy_audit", "settings"];
 
   const renderActiveView = () => {
     switch (guardianTab) {
@@ -75,6 +78,8 @@ export function GuardianShell() {
         return <GuardianScreenTime />;
       case "emergency_contacts":
         return <GuardianEmergencyContacts />;
+      case "privacy_audit":
+        return <GuardianPrivacyAudit />;
       case "settings":
         return <GuardianSettings />;
       default:

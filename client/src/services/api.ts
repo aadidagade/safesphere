@@ -763,6 +763,60 @@ export async function summarizeSafetyEventWithPhp(
   });
 }
 
+export interface GuardianAuditLogDto {
+  id: string;
+  actorUserId: string | null;
+  actorRole: string;
+  actorLabel: string;
+  action: string;
+  actionLabel: string;
+  resourceType: string;
+  resourceId: string | null;
+  targetUserId: string | null;
+  status: "success" | "denied" | "error";
+  summary: string;
+  createdAt: string;
+}
+
+export interface GuardianAuditResponseDto {
+  logs: GuardianAuditLogDto[];
+  summary: {
+    totalLogs: number;
+    deniedCount: number;
+    safetyAccessCount: number;
+    reviewActionsCount: number;
+  };
+  transparency: {
+    loggedActionsNote: string;
+    verifiedProtections: string[];
+    configuredPolicies: {
+      safetyAssistantRetentionDays: number;
+      analysisContextWindowLimit: number;
+      analysisExpirationHours: number;
+      humanReviewRequired: boolean;
+    };
+  };
+}
+
+export async function fetchGuardianAuditLogsWithPhp(params?: {
+  actionCategory?: "all" | "safety" | "access_denied" | "child_management" | "sos" | "account";
+  status?: "all" | "success" | "denied" | "error";
+  dateFrom?: string;
+  dateTo?: string;
+  limit?: number;
+}): Promise<GuardianAuditResponseDto> {
+  const qs = new URLSearchParams();
+  if (params?.actionCategory) qs.set("actionCategory", params.actionCategory);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.dateFrom) qs.set("dateFrom", params.dateFrom);
+  if (params?.dateTo) qs.set("dateTo", params.dateTo);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return await apiRequest(`get_guardian_audit_logs.php${query ? `?${query}` : ""}`, {
+    method: "GET"
+  });
+}
+
 export interface SafetyAssistantStateDto {
   assistantEnabled: boolean;
   statusLabel: string;

@@ -438,6 +438,7 @@ export type GuardianTab =
   | "safety_events"
   | "screen_time"
   | "emergency_contacts"
+  | "privacy_audit"
   | "settings";
 
 interface SocialStateContextType {

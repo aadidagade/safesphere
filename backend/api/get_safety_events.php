@@ -95,6 +95,17 @@ try {
 
     $formatted = array_map(static fn (array $e): array => formatSafetyEventDto($e), $events);
 
+    recordAuditLog(
+        $pdo,
+        $authUser,
+        'safety_events_viewed',
+        'safety_event',
+        $requestedChildId !== '' ? $requestedChildId : null,
+        $requestedChildId !== '' ? $requestedChildId : null,
+        'success',
+        ['count' => count($formatted)]
+    );
+
     sendSuccess('Safety events retrieved.', [
         'events' => $formatted,
     ]);
