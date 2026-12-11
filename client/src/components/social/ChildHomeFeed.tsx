@@ -346,7 +346,17 @@ export function ChildHomeFeed({
 
                   {/* Attachment Preview (if any) */}
                   {post.attachment && (
-                    <div className="px-4 sm:px-5 pb-3">
+                    <div className="px-4 sm:px-5 pb-3 space-y-2.5">
+                      {post.attachment.type === "image" && post.attachment.hasBinary && post.attachment.fileId && (
+                        <div className="rounded-xl overflow-hidden border border-border/80 bg-muted/20">
+                          <img
+                            src={`${post.attachment.downloadUrl || `/api/download_file.php?id=${encodeURIComponent(post.attachment.fileId)}`}&inline=1`}
+                            alt={post.attachment.name}
+                            className="w-full max-h-96 object-contain bg-slate-50"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
                       <div className="border border-border/80 rounded-xl p-3.5 bg-gradient-to-r from-muted/30 to-muted/10 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">

@@ -16,7 +16,8 @@ RUN pnpm exec vite build
 FROM php:8.2-apache
 
 RUN docker-php-ext-install pdo pdo_mysql \
-    && a2enmod rewrite headers
+    && a2enmod rewrite headers \
+    && printf "file_uploads = On\nupload_max_filesize = 12M\npost_max_size = 15M\nmax_execution_time = 30\nmemory_limit = 256M\n" > /usr/local/etc/php/conf.d/99-safesphere.ini
 
 WORKDIR /var/www/safesphere
 
